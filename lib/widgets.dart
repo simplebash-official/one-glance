@@ -1,4 +1,6 @@
 // Pieces shared by the screens: card names, icons, the logo, the header, the floating bar.
+import 'dart:math' as math;
+
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -302,6 +304,91 @@ class CircleButton extends StatelessWidget {
       child: Icon24(icon, size: size * 0.45, color: color),
     ),
   );
+}
+
+/// A page whose [header] stays under the status bar on the page colour while [list] scrolls below
+/// it, so nothing slides under the clock and battery. While the list is scrolled its top edge fades
+/// into the page, so content melts away under the header with no visible edge. [list] must not pad
+/// for the status bar.
+class PinnedPage extends StatefulWidget {
+  const PinnedPage({super.key, required this.header, required this.list});
+
+  final Widget header;
+  final Widget list;
+
+  @override
+  State<PinnedPage> createState() => _PinnedPageState();
+}
+
+class _PinnedPageState extends State<PinnedPage> {
+  /// How far down the list the fade reaches.
+  static const double _fadeHeight = 28;
+
+  bool _scrolled = false;
+
+  bool _onScroll(Notification notification) {
+    final metrics = switch (notification) {
+      ScrollNotification(:final metrics, depth: 0) => metrics,
+      ScrollMetricsNotification(:final metrics, depth: 0) => metrics,
+      _ => null,
+    };
+    if (metrics != null && metrics.axis == Axis.vertical) {
+      final scrolled = metrics.pixels > 0;
+      if (scrolled != _scrolled) setState(() => _scrolled = scrolled);
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Column(
+      children: [
+        ColoredBox(
+          color: c.bg,
+          child: Padding(
+            padding: EdgeInsets.only(
+              top: MediaQuery.paddingOf(context).top,
+              bottom: 10,
+            ),
+            child: widget.header,
+          ),
+        ),
+        Expanded(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(end: _scrolled ? 1 : 0),
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : Motion.fast,
+            curve: Motion.out,
+            // Always masked, at rest fully opaque: swapping the mask in and out would rebuild the
+            // list and lose its scroll position.
+            builder: (context, fade, list) => ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (bounds) => LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color.fromRGBO(0, 0, 0, 1 - fade),
+                  const Color(0xFF000000),
+                ],
+                stops: [0, math.min(1, _fadeHeight / bounds.height)],
+              ).createShader(bounds),
+              child: list,
+            ),
+            child: NotificationListener<Notification>(
+              onNotification: _onScroll,
+              child: MediaQuery.removePadding(
+                context: context,
+                removeTop: true,
+                child: widget.list,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// The logo and name, which open About, with an optional button on the right.

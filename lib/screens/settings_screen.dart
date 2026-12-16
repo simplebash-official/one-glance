@@ -104,179 +104,186 @@ class _SettingsScreenState extends State<SettingsScreen> {
         onTap: () => FocusScope.of(context).unfocus(),
         child: Stack(
           children: [
-            ListView(
-              padding: EdgeInsets.only(
-                top: MediaQuery.paddingOf(context).top,
-                bottom: barClearance(context),
+            PinnedPage(
+              header: const Reveal(
+                index: 0,
+                child: PageHeader(title: 'Settings'),
               ),
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              children: [
-                const Reveal(index: 0, child: PageHeader(title: 'Settings')),
-                Reveal(
-                  index: 1,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                    child: HeroCard(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const HeroDisc(
-                                child: Icon24(
-                                  AppIcon.sliders,
-                                  size: 17,
-                                  color: Color(0xFFFFFFFF),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Your points',
-                                      style: AppText.cardTitle.copyWith(
-                                        color: Accent.heroInk,
-                                      ),
-                                    ),
-                                    Text(
-                                      changed == null
-                                          ? 'A card needs a number'
-                                          : (changed.isEmpty
-                                                ? 'Standard rules'
-                                                : '${changed.join(', ')} changed'),
-                                      style: AppText.small.copyWith(
-                                        color: Accent.heroSub,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Pressable(
-                                onTap: _useStandard,
-                                child: Container(
-                                  height: 34,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                  ),
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: c.bg,
-                                    borderRadius: BorderRadius.circular(17),
-                                  ),
-                                  child: Text(
-                                    'Use standard',
-                                    style: AppText.metaStrong.copyWith(
-                                      color: c.ink,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              Text(
-                                rules == null ? '—' : '${rules.deckTotal}',
-                                style: AppText.style(
-                                  48,
-                                  800,
-                                  letterSpacingEm: -0.04,
-                                  height: 1,
-                                ).copyWith(color: Accent.heroInk),
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                'points in a full deck',
-                                style: AppText.label.copyWith(
-                                  color: Accent.heroSub,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                Reveal(
-                  index: 2,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
-                    child: Text(
-                      'A card is worth the same in every suit. Enter 0 for a card that scores '
-                      'nothing.',
-                      style: AppText.meta.copyWith(color: c.sub, height: 1.45),
-                    ),
-                  ),
-                ),
-                Reveal(
-                  index: 3,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: LayoutBuilder(
-                      builder: (context, box) {
-                        final cell = (box.maxWidth - 8) / 2;
-                        return Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
+              list: ListView(
+                padding: EdgeInsets.only(bottom: barClearance(context)),
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                children: [
+                  Reveal(
+                    index: 1,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 3, 16, 0),
+                      child: HeroCard(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            for (final rank in ranks)
-                              SizedBox(
-                                width: cell,
-                                child: _PointField(
-                                  rank: rank,
-                                  controller: _fields[rank]!,
-                                  typed: typed[rank],
+                            Row(
+                              children: [
+                                const HeroDisc(
+                                  child: Icon24(
+                                    AppIcon.sliders,
+                                    size: 17,
+                                    color: Color(0xFFFFFFFF),
+                                  ),
                                 ),
-                              ),
-                            SizedBox(
-                              width: cell,
-                              height: 56,
-                              child: CustomPaint(
-                                painter: _DashedOutline(color: c.line),
-                                child: Center(
-                                  child: Text(
-                                    '13 ranks × 4 suits',
-                                    style: AppText.smallStrong.copyWith(
-                                      color: c.sub,
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Your points',
+                                        style: AppText.cardTitle.copyWith(
+                                          color: Accent.heroInk,
+                                        ),
+                                      ),
+                                      Text(
+                                        changed == null
+                                            ? 'A card needs a number'
+                                            : (changed.isEmpty
+                                                  ? 'Standard rules'
+                                                  : '${changed.join(', ')} changed'),
+                                        style: AppText.small.copyWith(
+                                          color: Accent.heroSub,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Pressable(
+                                  onTap: _useStandard,
+                                  child: Container(
+                                    height: 34,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                    ),
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: c.bg,
+                                      borderRadius: BorderRadius.circular(17),
+                                    ),
+                                    child: Text(
+                                      'Use standard',
+                                      style: AppText.metaStrong.copyWith(
+                                        color: c.ink,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                Text(
+                                  rules == null ? '—' : '${rules.deckTotal}',
+                                  style: AppText.style(
+                                    48,
+                                    800,
+                                    letterSpacingEm: -0.04,
+                                    height: 1,
+                                  ).copyWith(color: Accent.heroInk),
+                                ),
+                                const SizedBox(width: 10),
+                                Text(
+                                  'points in a full deck',
+                                  style: AppText.label.copyWith(
+                                    color: Accent.heroSub,
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
-                        );
-                      },
-                    ),
-                  ),
-                ),
-                Reveal(
-                  index: 4,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 22, 16, 10),
-                    child: Text('Appearance', style: AppText.sectionTitle),
-                  ),
-                ),
-                Reveal(
-                  index: 5,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: ListenableBuilder(
-                      listenable: widget.store,
-                      builder: (context, _) => _ThemePicker(
-                        value: widget.store.theme,
-                        onPick: _pickTheme,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                  Reveal(
+                    index: 2,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
+                      child: Text(
+                        'A card is worth the same in every suit. Enter 0 for a card that scores '
+                        'nothing.',
+                        style: AppText.meta.copyWith(
+                          color: c.sub,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Reveal(
+                    index: 3,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: LayoutBuilder(
+                        builder: (context, box) {
+                          final cell = (box.maxWidth - 8) / 2;
+                          return Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final rank in ranks)
+                                SizedBox(
+                                  width: cell,
+                                  child: _PointField(
+                                    rank: rank,
+                                    controller: _fields[rank]!,
+                                    typed: typed[rank],
+                                  ),
+                                ),
+                              SizedBox(
+                                width: cell,
+                                height: 56,
+                                child: CustomPaint(
+                                  painter: _DashedOutline(color: c.line),
+                                  child: Center(
+                                    child: Text(
+                                      '13 ranks × 4 suits',
+                                      style: AppText.smallStrong.copyWith(
+                                        color: c.sub,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  Reveal(
+                    index: 4,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 22, 16, 10),
+                      child: Text('Appearance', style: AppText.sectionTitle),
+                    ),
+                  ),
+                  Reveal(
+                    index: 5,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: ListenableBuilder(
+                        listenable: widget.store,
+                        builder: (context, _) => _ThemePicker(
+                          value: widget.store.theme,
+                          onPick: _pickTheme,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
             Toast(text: 'Points saved', visible: _toast),
             FloatingBar(

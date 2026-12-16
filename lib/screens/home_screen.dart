@@ -180,12 +180,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final Widget body;
         final List<Widget> bar;
         if (count == null) {
-          body = _Start(
-            rules: rules,
-            error: _error,
-            onAbout: _openAbout,
-            onSettings: _openSettings,
-          );
+          body = _Start(rules: rules, error: _error, onSettings: _openSettings);
           bar = [
             BarButton(
               label: 'Take photo',
@@ -204,8 +199,6 @@ class _HomeScreenState extends State<HomeScreen> {
             out: _out,
             onToggle: _busy ? null : _toggle,
             onAdd: _busy ? null : _addCard,
-            onAbout: _openAbout,
-            onSettings: _busy ? null : _openSettings,
             onOpenPhoto: count.hand == null
                 ? null
                 : () => _openPhoto(count, rules),
@@ -225,12 +218,24 @@ class _HomeScreenState extends State<HomeScreen> {
         return Scaffold(
           body: Stack(
             children: [
-              AnimatedSwitcher(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : Motion.base,
-                switchInCurve: Motion.out,
-                child: body,
+              PinnedPage(
+                header: Reveal(
+                  index: 0,
+                  child: HeaderBar(
+                    subtitle: count == null
+                        ? 'Count a 304 hand from one photo'
+                        : 'Photo · just now',
+                    onAbout: _openAbout,
+                    onSettings: _busy ? null : _openSettings,
+                  ),
+                ),
+                list: AnimatedSwitcher(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : Motion.base,
+                  switchInCurve: Motion.out,
+                  child: body,
+                ),
               ),
               FloatingBar(children: bar),
             ],
@@ -246,13 +251,11 @@ class _Start extends StatelessWidget {
   const _Start({
     required this.rules,
     required this.error,
-    required this.onAbout,
     required this.onSettings,
   });
 
   final PointRules rules;
   final Object? error;
-  final VoidCallback onAbout;
   final VoidCallback onSettings;
 
   @override
@@ -268,23 +271,12 @@ class _Start extends StatelessWidget {
         if (rules.points[rank] == 0) rank,
     ];
     return ListView(
-      padding: EdgeInsets.only(
-        top: MediaQuery.paddingOf(context).top,
-        bottom: barClearance(context),
-      ),
+      padding: EdgeInsets.only(bottom: barClearance(context)),
       children: [
-        Reveal(
-          index: 0,
-          child: HeaderBar(
-            subtitle: 'Count a 304 hand from one photo',
-            onAbout: onAbout,
-            onSettings: onSettings,
-          ),
-        ),
         Reveal(
           index: 1,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 3, 16, 0),
             child: HeroCard(
               padding: const EdgeInsets.all(18),
               child: Column(
@@ -539,8 +531,6 @@ class _Hand extends StatelessWidget {
     required this.out,
     required this.onToggle,
     required this.onAdd,
-    required this.onAbout,
-    required this.onSettings,
     required this.onOpenPhoto,
   });
 
@@ -550,8 +540,6 @@ class _Hand extends StatelessWidget {
   final Set<String> out;
   final void Function(String card)? onToggle;
   final VoidCallback? onAdd;
-  final VoidCallback onAbout;
-  final VoidCallback? onSettings;
   final VoidCallback? onOpenPhoto;
 
   @override
@@ -568,23 +556,12 @@ class _Hand extends StatelessWidget {
         if (rules.pointsOf(card) == 0) card,
     ];
     return ListView(
-      padding: EdgeInsets.only(
-        top: MediaQuery.paddingOf(context).top,
-        bottom: barClearance(context),
-      ),
+      padding: EdgeInsets.only(bottom: barClearance(context)),
       children: [
-        Reveal(
-          index: 0,
-          child: HeaderBar(
-            subtitle: 'Photo · just now',
-            onAbout: onAbout,
-            onSettings: onSettings,
-          ),
-        ),
         Reveal(
           index: 1,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 3, 16, 0),
             child: count.done
                 ? _TotalHero(
                     rules: rules,

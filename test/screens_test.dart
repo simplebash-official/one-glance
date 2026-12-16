@@ -297,6 +297,25 @@ void main() {
     },
   );
 
+  testWidgets('the header stays below the status bar while the page scrolls', (
+    tester,
+  ) async {
+    phone(tester);
+    tester.view.padding = const FakeViewPadding(top: 40);
+    final store = await tester.runAsync(() => storeWith({}));
+    await tester.pumpWidget(app(store!, SettingsScreen(store: store)));
+    await tester.pumpAndSettle();
+    final title = tester.getRect(find.text('Settings'));
+    expect(title.top, greaterThanOrEqualTo(40));
+    final list = find.byType(ListView);
+    expect(tester.getRect(list).top, greaterThan(title.bottom));
+
+    await tester.drag(list, const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text('Settings')), title);
+    expect(find.text('Your points').hitTestable(), findsNothing);
+  });
+
   testWidgets('the theme choice is saved', (tester) async {
     phone(tester);
     final store = await tester.runAsync(() => storeWith({}));

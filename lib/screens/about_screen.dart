@@ -39,67 +39,153 @@ class AboutScreen extends StatelessWidget {
     return Scaffold(
       body: Stack(
         children: [
-          ListView(
-            padding: EdgeInsets.only(
-              top: MediaQuery.paddingOf(context).top,
-              bottom: 72 + MediaQuery.paddingOf(context).bottom,
-            ),
-            children: [
-              const Reveal(index: 0, child: PageHeader(title: 'About')),
-              Reveal(
-                index: 1,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
-                  child: ClipRSuperellipse(
-                    borderRadius: BorderRadius.circular(Radii.hero),
-                    child: HeroCard(
-                      padding: const EdgeInsets.fromLTRB(18, 22, 18, 34),
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          const Positioned(
-                            right: -58,
-                            top: -62,
-                            child: _HatchDisc(color: Accent.lime, size: 140),
-                          ),
-                          const Positioned(
-                            left: -62,
-                            bottom: -86,
-                            child: _HatchDisc(
-                              color: Accent.lavender,
-                              size: 110,
+          PinnedPage(
+            header: const Reveal(index: 0, child: PageHeader(title: 'About')),
+            list: ListView(
+              padding: EdgeInsets.only(
+                bottom: 72 + MediaQuery.paddingOf(context).bottom,
+              ),
+              children: [
+                Reveal(
+                  index: 1,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 7, 16, 0),
+                    child: ClipRSuperellipse(
+                      borderRadius: BorderRadius.circular(Radii.hero),
+                      child: HeroCard(
+                        padding: const EdgeInsets.fromLTRB(18, 22, 18, 34),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            const Positioned(
+                              right: -58,
+                              top: -62,
+                              child: _HatchDisc(color: Accent.lime, size: 140),
                             ),
+                            const Positioned(
+                              left: -62,
+                              bottom: -86,
+                              child: _HatchDisc(
+                                color: Accent.lavender,
+                                size: 110,
+                              ),
+                            ),
+                            Center(
+                              child: Column(
+                                children: [
+                                  const AppLogo(size: 80),
+                                  const SizedBox(height: 14),
+                                  Text(
+                                    'Card 304',
+                                    style: AppText.style(
+                                      26,
+                                      800,
+                                      letterSpacingEm: -0.02,
+                                    ).copyWith(color: Accent.heroInk),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    'Version $appVersion',
+                                    style: AppText.meta.copyWith(
+                                      color: Accent.heroSub,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    'Photograph a 304 hand and get the points. Every card is found on '
+                                    'your phone, with no internet.',
+                                    textAlign: TextAlign.center,
+                                    style: AppText.body.copyWith(
+                                      color: const Color(0xFF3E3E43),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Reveal(
+                  index: 2,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 22, 16, 10),
+                    child: Text('Made by', style: AppText.sectionTitle),
+                  ),
+                ),
+                Reveal(
+                  index: 3,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Panel(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 4,
+                      ),
+                      child: Column(
+                        children: [
+                          const _Row(
+                            avatar: _Avatar(
+                              color: Accent.lime,
+                              child: _Initials('MS', Accent.onAccent, 14),
+                            ),
+                            title: 'Mayura Sandakalum',
+                            subtitle: 'Developer',
+                            trailing: null,
                           ),
-                          Center(
-                            child: Column(
-                              children: [
-                                const AppLogo(size: 80),
-                                const SizedBox(height: 14),
-                                Text(
-                                  'Card 304',
+                          Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: c.line.withValues(alpha: 0.4),
+                          ),
+                          const _Row(
+                            avatar: _Avatar(
+                              color: Accent.dark,
+                              child: _Initials('S', Color(0xFFFFFFFF), 15),
+                            ),
+                            title: 'Simplebash',
+                            subtitle: 'Company',
+                            trailing: null,
+                          ),
+                          Divider(
+                            height: 1,
+                            thickness: 1,
+                            color: c.line.withValues(alpha: 0.4),
+                          ),
+                          Pressable(
+                            onTap: _call,
+                            semanticLabel: 'Call Mayura on $phoneText',
+                            child: _Row(
+                              avatar: const _Avatar(
+                                color: Accent.lavender,
+                                child: Icon24(
+                                  AppIcon.phone,
+                                  size: 18,
+                                  color: Accent.onAccent,
+                                ),
+                              ),
+                              title: phoneText,
+                              subtitle: 'Phone · tap to call',
+                              trailing: Container(
+                                height: 34,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                ),
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: Accent.lime,
+                                  borderRadius: BorderRadius.circular(17),
+                                ),
+                                child: Text(
+                                  'Call',
                                   style: AppText.style(
-                                    26,
-                                    800,
-                                    letterSpacingEm: -0.02,
-                                  ).copyWith(color: Accent.heroInk),
+                                    13,
+                                    700,
+                                  ).copyWith(color: Accent.onAccent),
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Version $appVersion',
-                                  style: AppText.meta.copyWith(
-                                    color: Accent.heroSub,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                Text(
-                                  'Photograph a 304 hand and get the points. Every card is found on '
-                                  'your phone, with no internet.',
-                                  textAlign: TextAlign.center,
-                                  style: AppText.body.copyWith(
-                                    color: const Color(0xFF3E3E43),
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
                           ),
                         ],
@@ -107,118 +193,33 @@ class AboutScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-              Reveal(
-                index: 2,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 22, 16, 10),
-                  child: Text('Made by', style: AppText.sectionTitle),
+                Reveal(
+                  index: 4,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 22, 16, 10),
+                    child: Text('How it works', style: AppText.sectionTitle),
+                  ),
                 ),
-              ),
-              Reveal(
-                index: 3,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Panel(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 4,
-                    ),
-                    child: Column(
-                      children: [
-                        const _Row(
-                          avatar: _Avatar(
-                            color: Accent.lime,
-                            child: _Initials('MS', Accent.onAccent, 14),
-                          ),
-                          title: 'Mayura Sandakalum',
-                          subtitle: 'Developer',
-                          trailing: null,
-                        ),
-                        Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: c.line.withValues(alpha: 0.4),
-                        ),
-                        const _Row(
-                          avatar: _Avatar(
-                            color: Accent.dark,
-                            child: _Initials('S', Color(0xFFFFFFFF), 15),
-                          ),
-                          title: 'Simplebash',
-                          subtitle: 'Company',
-                          trailing: null,
-                        ),
-                        Divider(
-                          height: 1,
-                          thickness: 1,
-                          color: c.line.withValues(alpha: 0.4),
-                        ),
-                        Pressable(
-                          onTap: _call,
-                          semanticLabel: 'Call Mayura on $phoneText',
-                          child: _Row(
-                            avatar: const _Avatar(
-                              color: Accent.lavender,
-                              child: Icon24(
-                                AppIcon.phone,
-                                size: 18,
-                                color: Accent.onAccent,
-                              ),
-                            ),
-                            title: phoneText,
-                            subtitle: 'Phone · tap to call',
-                            trailing: Container(
-                              height: 34,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                              ),
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: Accent.lime,
-                                borderRadius: BorderRadius.circular(17),
-                              ),
-                              child: Text(
-                                'Call',
-                                style: AppText.style(
-                                  13,
-                                  700,
-                                ).copyWith(color: Accent.onAccent),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                Reveal(
+                  index: 5,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Panel(
+                      padding: const EdgeInsets.all(14),
+                      child: Text(
+                        'A YOLO11 card model (lgd-gen4, AGPL-3.0) runs on the phone\'s GPU and '
+                        'reads each card\'s corner. Your points: $pointsText',
+                        style: AppText.style(
+                          14,
+                          400,
+                          height: 1.45,
+                        ).copyWith(color: c.sub),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Reveal(
-                index: 4,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 22, 16, 10),
-                  child: Text('How it works', style: AppText.sectionTitle),
-                ),
-              ),
-              Reveal(
-                index: 5,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Panel(
-                    padding: const EdgeInsets.all(14),
-                    child: Text(
-                      'A YOLO11 card model (lgd-gen4, AGPL-3.0) runs on the phone\'s GPU and '
-                      'reads each card\'s corner. Your points: $pointsText',
-                      style: AppText.style(
-                        14,
-                        400,
-                        height: 1.45,
-                      ).copyWith(color: c.sub),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
           Positioned(
             left: 0,
