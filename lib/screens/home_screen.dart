@@ -1,5 +1,6 @@
 // One screen for a hand: Start (how to photograph), Counting (the photo while the model looks) and
 // Result (the total, the photo with boxes, and the cards, which can be left out or added).
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -71,12 +72,31 @@ class _HomeScreenState extends State<HomeScreen> {
   Set<String> _out = {};
   Object? _error;
 
+  /// True for a moment after the first Back, when a second Back closes the app.
+  bool _exitArmed = false;
+  Timer? _exitTimer;
+
   bool get _busy => _count != null && !_count!.done;
 
   @override
   void dispose() {
+    _exitTimer?.cancel();
     _count?.photo.image.dispose();
     super.dispose();
+  }
+
+  /// Back on Home closes the app only when pressed twice within [Motion.toast].
+  void _onBack(bool didPop, Object? result) {
+    if (didPop) return;
+    if (_exitArmed) {
+      SystemNavigator.pop();
+      return;
+    }
+    _exitTimer?.cancel();
+    setState(() => _exitArmed = true);
+    _exitTimer = Timer(Motion.toast, () {
+      if (mounted) setState(() => _exitArmed = false);
+    });
   }
 
   Future<void> _pick(ImageSource source) async {
@@ -215,30 +235,39 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ];
         }
-        return Scaffold(
-          body: Stack(
-            children: [
-              PinnedPage(
-                header: Reveal(
-                  index: 0,
-                  child: HeaderBar(
-                    subtitle: count == null
-                        ? 'Count a 304 hand from one photo'
-                        : 'Photo · just now',
-                    onAbout: _openAbout,
-                    onSettings: _busy ? null : _openSettings,
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: _onBack,
+          child: Scaffold(
+            body: Stack(
+              children: [
+                PinnedPage(
+                  header: Reveal(
+                    index: 0,
+                    child: HeaderBar(
+                      subtitle: count == null
+                          ? 'Count a 304 hand from one photo'
+                          : 'Photo · just now',
+                      onAbout: _openAbout,
+                      onSettings: _busy ? null : _openSettings,
+                    ),
+                  ),
+                  list: AnimatedSwitcher(
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : Motion.base,
+                    switchInCurve: Motion.out,
+                    child: body,
                   ),
                 ),
-                list: AnimatedSwitcher(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : Motion.base,
-                  switchInCurve: Motion.out,
-                  child: body,
+                FloatingBar(children: bar),
+                Toast(
+                  text: 'Tap back again to exit',
+                  icon: AppIcon.back,
+                  visible: _exitArmed,
                 ),
-              ),
-              FloatingBar(children: bar),
-            ],
+              ],
+            ),
           ),
         );
       },

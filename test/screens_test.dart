@@ -11,6 +11,7 @@ import 'package:card304/screens/settings_screen.dart';
 import 'package:card304/score.dart';
 import 'package:card304/settings.dart';
 import 'package:card304/theme.dart';
+import 'package:card304/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -314,6 +315,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getRect(find.text('Settings')), title);
     expect(find.text('Your points').hitTestable(), findsNothing);
+  });
+
+  testWidgets('Back on Home closes the app only when pressed twice', (
+    tester,
+  ) async {
+    phone(tester);
+    var exits = 0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'SystemNavigator.pop') exits++;
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final store = await tester.runAsync(() => storeWith({}));
+    await tester.pumpWidget(FakeHome(store!, photo).widget);
+    await tester.pumpAndSettle();
+    bool hinted() => tester.widget<Toast>(find.byType(Toast)).visible;
+    expect(hinted(), isFalse);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(exits, 0);
+    expect(find.text('Photograph your hand'), findsOneWidget);
+    expect(hinted(), isTrue);
+    expect(find.text('Tap back again to exit'), findsOneWidget);
+
+    // Too late: the hint has gone, so Back only shows it again.
+    await tester.pump(Motion.toast);
+    expect(hinted(), isFalse);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(exits, 0);
+
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    expect(exits, 1);
+    await tester.pumpAndSettle(Motion.toast);
   });
 
   testWidgets('the theme choice is saved', (tester) async {

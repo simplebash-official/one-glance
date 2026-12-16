@@ -688,9 +688,15 @@ class HatchPainter extends CustomPainter {
 
 /// A short message that drops in at the top of the screen.
 class Toast extends StatelessWidget {
-  const Toast({super.key, required this.text, required this.visible});
+  const Toast({
+    super.key,
+    required this.text,
+    required this.icon,
+    required this.visible,
+  });
 
   final String text;
+  final AppIcon icon;
   final bool visible;
 
   @override
@@ -729,7 +735,7 @@ class Toast extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon24(AppIcon.check, size: 16, color: Accent.lime),
+                      Icon24(icon, size: 16, color: Accent.lime),
                       const SizedBox(width: 8),
                       Text(
                         text,

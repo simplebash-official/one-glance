@@ -285,7 +285,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
               ),
             ),
-            Toast(text: 'Points saved', visible: _toast),
+            Toast(text: 'Points saved', icon: AppIcon.check, visible: _toast),
             FloatingBar(
               children: [
                 BarButton(
