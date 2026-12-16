@@ -1,9 +1,9 @@
-// On-device card detector: the lgd-gen4 YOLO11s ONNX model. A port of ../reference_onnx.py.
+// On-device card detector: the lgd-gen4 YOLO11s model on the phone's GPU (LiteRT, fp32), one model
+// per input size (../export_tflite.py). A port of ../reference_onnx.py.
 //
 // There is no NMS: a card is present exactly when some anchor's best class is that class with a
 // confidence of at least [confidenceThreshold], and its box is the best scoring such anchor
-// (NMS would keep that same box). The model itself picks that anchor per class
-// (../export_app_model.py), so only [classes x 5] floats leave it.
+// (NMS would keep that same box).
 //
 // The letterbox resize runs on the CPU. Drawing it with a dart:ui canvas and reading the result back
 // returned blank images intermittently on a Pixel 9a, so the GPU is only used to decode the photo.
@@ -14,17 +14,14 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart';
-import 'package:flutter_onnxruntime/flutter_onnxruntime.dart';
+import 'package:flutter_litert/flutter_litert.dart';
 
 /// The photo is run through the model at each of these square input sizes; the results are merged.
 const List<int> inputSizes = [960, 1280];
 const double confidenceThreshold = 0.25;
 
 const int _greyFill = 114;
-const int _bestValues = 5; // score, cx, cy, w, h of the best anchor of a class
-const int _threads = 4; // Tensor G4: one X4 + three A720 cores; 2, 3, 6 and XNNPACK were not faster
-const String _inputName = 'images';
-const String _outputName = 'best';
+const int _boxValues = 4; // cx, cy, w, h before the class scores
 
 typedef Letterbox = ({int width, int height, int padX, int padY});
 
@@ -96,24 +93,39 @@ Float32List letterboxToChw(Uint8List rgba, int width, int height, int size) {
 /// A detection: confidence and box (left, top, right, bottom).
 typedef Candidate = ({double score, ui.Rect box});
 
-/// Candidates of the classes at or above [confidenceThreshold] in the model output `best`, laid out
-/// as [classCount][score, cx, cy, w, h]. Boxes are in model input pixels.
-Map<int, Candidate> readBest(Float32List best, int classCount) {
-  final found = <int, Candidate>{};
-  for (var c = 0; c < classCount; c++) {
-    final row = c * _bestValues;
-    final score = best[row];
-    if (score < confidenceThreshold) continue;
-    final cx = best[row + 1];
-    final cy = best[row + 2];
-    final w = best[row + 3];
-    final h = best[row + 4];
-    found[c] = (
-      score: score,
+/// Best candidate per class in a model output laid out as [boxValues + classCount][anchors], with
+/// boxes given as fractions of the [size] x [size] input. Boxes are returned in model input pixels.
+/// An anchor counts only for its best class; ties keep the first class and the first anchor.
+Map<int, Candidate> decodeBest(
+  Float32List output,
+  int anchors,
+  int classCount,
+  int size,
+) {
+  final best = <int, Candidate>{};
+  for (var anchor = 0; anchor < anchors; anchor++) {
+    var bestClass = 0;
+    var bestScore = output[_boxValues * anchors + anchor];
+    for (var c = 1; c < classCount; c++) {
+      final score = output[(_boxValues + c) * anchors + anchor];
+      if (score > bestScore) {
+        bestClass = c;
+        bestScore = score;
+      }
+    }
+    if (bestScore < confidenceThreshold) continue;
+    final current = best[bestClass];
+    if (current != null && current.score >= bestScore) continue;
+    final cx = output[anchor] * size;
+    final cy = output[anchors + anchor] * size;
+    final w = output[2 * anchors + anchor] * size;
+    final h = output[3 * anchors + anchor] * size;
+    best[bestClass] = (
+      score: bestScore,
       box: ui.Rect.fromLTRB(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2),
     );
   }
-  return found;
+  return best;
 }
 
 /// A box in model input pixels -> the same box in pixels of the original photo.
@@ -147,24 +159,33 @@ class DetectedHand {
 }
 
 class Detector {
-  Detector._(this._session, this._classes);
+  Detector._(this._models, this._classes);
 
-  final OrtSession _session;
+  /// Input size -> its model, compiled for the GPU.
+  final Map<int, CompiledModel> _models;
   final List<String> _classes;
 
   static Future<Detector> load() async {
     final classes = (jsonDecode(
       await rootBundle.loadString('assets/classes.json'),
     ) as List).cast<String>();
-    final session = await OnnxRuntime().createSessionFromAsset(
-      'assets/model.onnx',
-      options: OrtSessionOptions(
-        intraOpNumThreads: _threads,
-        interOpNumThreads: 1,
-        providers: [OrtProvider.CPU],
-      ),
-    );
-    return Detector._(session, classes);
+    final models = <int, CompiledModel>{};
+    for (final size in inputSizes) {
+      final data = await rootBundle.load('assets/model_$size.tflite');
+      final model = CompiledModel.fromBuffer(
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        accelerators: {Accelerator.gpu},
+        precision: Precision.fp32,
+      );
+      // LiteRT narrows the requested accelerators to what the phone has; never run on anything else.
+      if (!model.accelerators.contains(Accelerator.gpu)) {
+        throw StateError(
+          'No GPU for the $size px model: ${model.accelerators}',
+        );
+      }
+      models[size] = model;
+    }
+    return Detector._(models, classes);
   }
 
   /// Cards (e.g. "10H") and their boxes found in the encoded photo: one hand after each input
@@ -216,35 +237,25 @@ class Detector {
     final chw = await Isolate.run(
       () => letterboxToChw(rgba, width, height, size),
     );
-    final input = await OrtValue.fromList(chw, [1, 3, size, size]);
-    try {
-      final outputs = await _session.run({_inputName: input});
-      try {
-        final output = outputs[_outputName]!;
-        final shape = output.shape;
-        if (shape.length != 2 ||
-            shape[0] != _classes.length ||
-            shape[1] != _bestValues) {
-          throw StateError(
-            'Unexpected model output shape $shape for ${_classes.length} classes',
-          );
-        }
-        final flat = await output.asFlattenedList() as Float32List;
-        final found = readBest(flat, _classes.length);
-        return {
-          for (final e in found.entries)
-            e.key: (
-              score: e.value.score,
-              box: toPhotoBox(e.value.box, width, height, size),
-            ),
-        };
-      } finally {
-        for (final value in outputs.values) {
-          await value.dispose();
-        }
-      }
-    } finally {
-      await input.dispose();
+    final output = _models[size]!.run([chw]).single;
+    final values = _boxValues + _classes.length;
+    if (output.length % values != 0) {
+      throw StateError(
+        'Model output of ${output.length} floats does not hold $values values per anchor',
+      );
     }
+    final found = decodeBest(
+      output,
+      output.length ~/ values,
+      _classes.length,
+      size,
+    );
+    return {
+      for (final e in found.entries)
+        e.key: (
+          score: e.value.score,
+          box: toPhotoBox(e.value.box, width, height, size),
+        ),
+    };
   }
 }

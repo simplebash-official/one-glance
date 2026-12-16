@@ -49,3 +49,4 @@ app.*.map.json
 
 # ONNX models
 *.onnx
+*.tflite

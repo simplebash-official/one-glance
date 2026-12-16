@@ -1,6 +1,9 @@
-// Runs the app's detector on the downloaded photos and expects what ../reference_onnx.py found
-// (../photos/extra/expected.json, written by ../make_expected.py). The photos are personal test
-// data, never app assets: copy them into the app's own storage first (debug build, emulator only):
+// Runs the app's detector on the downloaded photos and expects what ../make_expected.py found
+// (../photos/extra/expected.json). Needs a real phone: the emulator's GPU gives wrong results.
+// The photos are personal test data, never app assets. Build this test as a debug APK
+// (`flutter build apk --debug --target integration_test/extra_parity_test.dart`), install it with
+// `adb install -r`, copy the photos into the app's own storage, launch the app and read
+// `adb logcat | grep EXTRA`; delete the copies afterwards (`run-as com.simplebash.card304 rm -r files/extra`).
 //   for f in ../photos/extra/*; do adb shell "run-as com.simplebash.card304 sh -c 'mkdir -p files/extra && cat > files/extra/$(basename $f)'" < $f; done
 import 'dart:convert';
 import 'dart:io';
