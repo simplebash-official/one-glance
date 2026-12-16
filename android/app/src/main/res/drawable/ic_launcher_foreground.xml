@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Card 304 mark from assets/logo.svg, without its tile: the 120 unit logo is scaled by 0.75
+     and centred so the viewfinder corners sit inside the 66 dp safe zone of a 108 dp icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="9" android:translateY="9" android:scaleX="0.75" android:scaleY="0.75">
+        <path android:pathData="M18,32v-6a8,8 0 0 1 8,-8h6M88,18h6a8,8 0 0 1 8,8v6M102,88v6a8,8 0 0 1 -8,8h-6M32,102h-6a8,8 0 0 1 -8,-8v-6" android:strokeColor="#CFDB85" android:strokeWidth="4" android:strokeLineCap="round"/>
+        <group android:pivotX="61" android:pivotY="62" android:scaleX="0.9" android:scaleY="0.9">
+            <group android:pivotX="58" android:pivotY="62" android:rotation="-14">
+                <path android:pathData="M39,26h28a9,9 0 0 1 9,9v48a9,9 0 0 1 -9,9h-28a9,9 0 0 1 -9,-9v-48a9,9 0 0 1 9,-9z" android:fillColor="#AAA0DD"/>
+                <path android:pathData="M41.0,31.5h24.0a5.5,5.5 0 0 1 5.5,5.5v44.0a5.5,5.5 0 0 1 -5.5,5.5h-24.0a5.5,5.5 0 0 1 -5.5,-5.5v-44.0a5.5,5.5 0 0 1 5.5,-5.5z" android:strokeColor="#262626" android:strokeAlpha="0.3" android:strokeWidth="1.6"/>
+                <path android:pathData="M38,70l14,-14M38,82l26,-26M48,84l20,-20" android:strokeColor="#262626" android:strokeAlpha="0.22" android:strokeWidth="1.6" android:strokeLineCap="round"/>
+            </group>
+            <group android:pivotX="68" android:pivotY="64" android:rotation="8">
+                <path android:pathData="M53,28h32a9,9 0 0 1 9,9v52a9,9 0 0 1 -9,9h-32a9,9 0 0 1 -9,-9v-52a9,9 0 0 1 9,-9z" android:fillColor="#FFFFFF"/>
+                <path android:pathData="M54,32h7a6,6 0 0 1 6,6v26a6,6 0 0 1 -6,6h-7a6,6 0 0 1 -6,-6v-26a6,6 0 0 1 6,-6z" android:fillColor="#CFDB85"/>
+                <path android:pathData="M53.5,37.5h6v12.2a4.6,4.6 0 0 1 -8.4,2.6" android:strokeColor="#18181A" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+                <path android:pathData="M57.5,56.5c-2.6,2.4 -5,4 -5,6.3a2.3,2.3 0 0 0 4.2,1.3l-0.9,2.4h3.4l-0.9,-2.4a2.3,2.3 0 0 0 4.2,-1.3c0,-2.3 -2.4,-3.9 -5,-6.3z" android:fillColor="#18181A"/>
+                <path android:pathData="M82,76c-4.2,3.9 -8,6.4 -8,10a3.6,3.6 0 0 0 6.6,2.1l-1.4,3.6h5.6l-1.4,-3.6a3.6,3.6 0 0 0 6.6,-2.1c0,-3.6 -3.8,-6.1 -8,-10z" android:fillColor="#18181A" android:fillAlpha="0.12"/>
+            </group>
+        </group>
+    </group>
+</vector>

@@ -5,8 +5,8 @@
 // confidence of at least [confidenceThreshold], and its box is the best scoring such anchor
 // (NMS would keep that same box).
 //
-// The letterbox resize runs on the CPU. Drawing it with a dart:ui canvas and reading the result back
-// returned blank images intermittently on a Pixel 9a, so the GPU is only used to decode the photo.
+// The letterbox resize runs on the CPU of the worker isolate. Drawing it with a dart:ui canvas and
+// reading the result back returned blank images intermittently on a Pixel 9a.
 import 'dart:convert';
 import 'dart:isolate';
 import 'dart:math' as math;
@@ -158,22 +158,121 @@ class DetectedHand {
   Set<String> get cards => boxes.keys.toSet();
 }
 
-class Detector {
-  Detector._(this._models, this._classes);
+/// A photo decoded once: the image to show and its RGBA bytes for the detector.
+class DecodedPhoto {
+  const DecodedPhoto(this.image, this.rgba);
 
-  /// Input size -> its model, compiled for the GPU.
-  final Map<int, CompiledModel> _models;
+  final ui.Image image;
+  final Uint8List rgba;
+
+  int get width => image.width;
+  int get height => image.height;
+
+  static Future<DecodedPhoto> decode(Uint8List encoded) async {
+    final codec = await ui.instantiateImageCodec(encoded);
+    try {
+      final image = (await codec.getNextFrame()).image;
+      final data = (await image.toByteData(
+        format: ui.ImageByteFormat.rawRgba,
+      ))!;
+      return DecodedPhoto(
+        image,
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      );
+    } finally {
+      codec.dispose();
+    }
+  }
+}
+
+/// A failure inside the worker isolate, sent back as text.
+class _WorkerFailure {
+  const _WorkerFailure(this.message);
+
+  final String message;
+}
+
+/// One photo for the worker: its RGBA bytes, size, and where to send each pass.
+typedef _Request = ({
+  TransferableTypedData rgba,
+  int width,
+  int height,
+  SendPort reply,
+});
+
+/// Runs the models on their own isolate, so the GPU work never blocks a frame. The models are
+/// compiled and run on that isolate's thread only: mobile GPU drivers are thread-affine.
+class Detector {
+  Detector._(this._requests, this._classes);
+
+  final SendPort _requests;
   final List<String> _classes;
 
   static Future<Detector> load() async {
     final classes = (jsonDecode(
       await rootBundle.loadString('assets/classes.json'),
     ) as List).cast<String>();
-    final models = <int, CompiledModel>{};
+    final models = <int, TransferableTypedData>{};
     for (final size in inputSizes) {
       final data = await rootBundle.load('assets/model_$size.tflite');
+      models[size] = TransferableTypedData.fromList([data]);
+    }
+    final ready = ReceivePort();
+    await Isolate.spawn(_work, (
+      ready: ready.sendPort,
+      models: models,
+      classCount: classes.length,
+    ), debugName: 'detector');
+    final first = await ready.first;
+    if (first is _WorkerFailure) throw StateError(first.message);
+    return Detector._(first as SendPort, classes);
+  }
+
+  /// Cards (e.g. "10H") and their boxes found in the photo: one hand after each input size, each
+  /// with everything found so far, so the first can be shown while the next runs.
+  Stream<DetectedHand> detect(Uint8List rgba, int width, int height) async* {
+    final passes = ReceivePort();
+    _requests.send((
+      rgba: TransferableTypedData.fromList([rgba]),
+      width: width,
+      height: height,
+      reply: passes.sendPort,
+    ));
+    final best = <int, Candidate>{};
+    var done = 0;
+    try {
+      await for (final message in passes) {
+        if (message is _WorkerFailure) throw StateError(message.message);
+        for (final entry in (message as Map<int, Candidate>).entries) {
+          final current = best[entry.key];
+          if (current == null || entry.value.score > current.score) {
+            best[entry.key] = entry.value;
+          }
+        }
+        yield DetectedHand(
+          width: width,
+          height: height,
+          boxes: {for (final e in best.entries) _classes[e.key]: e.value.box},
+        );
+        if (++done == inputSizes.length) break;
+      }
+    } finally {
+      passes.close();
+    }
+  }
+}
+
+/// The worker isolate: compiles the models, then answers each request with one message per input
+/// size (its candidates per class, boxes in photo pixels) or a [_WorkerFailure].
+void _work(
+  ({SendPort ready, Map<int, TransferableTypedData> models, int classCount})
+  setup,
+) {
+  final models = <int, CompiledModel>{};
+  try {
+    for (final size in inputSizes) {
       final model = CompiledModel.fromBuffer(
-        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        setup.models[size]!.materialize().asUint8List(),
         accelerators: {Accelerator.gpu},
         precision: Precision.fp32,
       );
@@ -185,77 +284,57 @@ class Detector {
       }
       models[size] = model;
     }
-    return Detector._(models, classes);
+  } catch (error) {
+    setup.ready.send(_WorkerFailure('$error'));
+    return;
   }
-
-  /// Cards (e.g. "10H") and their boxes found in the encoded photo: one hand after each input
-  /// size, each with everything found so far, so the first can be shown while the next runs.
-  Stream<DetectedHand> detect(Uint8List photoBytes) async* {
-    final codec = await ui.instantiateImageCodec(photoBytes);
-    final Uint8List rgba;
-    final int width;
-    final int height;
-    try {
-      final image = (await codec.getNextFrame()).image;
-      try {
-        width = image.width;
-        height = image.height;
-        final data = (await image.toByteData(
-          format: ui.ImageByteFormat.rawRgba,
-        ))!;
-        rgba = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
-      } finally {
-        image.dispose();
-      }
-    } finally {
-      codec.dispose();
-    }
-    final best = <int, Candidate>{};
+  final requests = ReceivePort();
+  setup.ready.send(requests.sendPort);
+  requests.listen((message) {
+    final request = message as _Request;
+    final rgba = request.rgba.materialize().asUint8List();
     for (final size in inputSizes) {
-      final found = await _detectAt(rgba, width, height, size);
-      for (final entry in found.entries) {
-        final current = best[entry.key];
-        if (current == null || entry.value.score > current.score) {
-          best[entry.key] = entry.value;
-        }
+      try {
+        request.reply.send(
+          _detectAt(
+            models[size]!,
+            setup.classCount,
+            rgba,
+            request.width,
+            request.height,
+            size,
+          ),
+        );
+      } catch (error, stack) {
+        request.reply.send(_WorkerFailure('$error\n$stack'));
+        return;
       }
-      yield DetectedHand(
-        width: width,
-        height: height,
-        boxes: {for (final e in best.entries) _classes[e.key]: e.value.box},
-      );
     }
-  }
+  });
+}
 
-  /// Candidates per class with boxes in pixels of the original photo.
-  Future<Map<int, Candidate>> _detectAt(
-    Uint8List rgba,
-    int width,
-    int height,
-    int size,
-  ) async {
-    final chw = await Isolate.run(
-      () => letterboxToChw(rgba, width, height, size),
+/// Candidates per class with boxes in pixels of the original photo.
+Map<int, Candidate> _detectAt(
+  CompiledModel model,
+  int classCount,
+  Uint8List rgba,
+  int width,
+  int height,
+  int size,
+) {
+  final output = model.run([letterboxToChw(rgba, width, height, size)]).single;
+  final values = _boxValues + classCount;
+  if (output.length % values != 0) {
+    throw StateError(
+      'Model output of ${output.length} floats does not hold $values values per anchor',
     );
-    final output = _models[size]!.run([chw]).single;
-    final values = _boxValues + _classes.length;
-    if (output.length % values != 0) {
-      throw StateError(
-        'Model output of ${output.length} floats does not hold $values values per anchor',
-      );
-    }
-    final found = decodeBest(
-      output,
-      output.length ~/ values,
-      _classes.length,
-      size,
-    );
-    return {
-      for (final e in found.entries)
-        e.key: (
-          score: e.value.score,
-          box: toPhotoBox(e.value.box, width, height, size),
-        ),
-    };
   }
+  final found = decodeBest(output, output.length ~/ values, classCount, size);
+  return {
+    for (final e in found.entries)
+      e.key: (
+        score: e.value.score,
+        box: toPhotoBox(e.value.box, width, height, size),
+      ),
+  };
 }

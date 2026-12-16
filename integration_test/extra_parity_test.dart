@@ -41,7 +41,10 @@ void main() {
         final wantHeight = want['height'] as int;
         final wantCards = (want['cards'] as Map<String, dynamic>)
             .cast<String, List<dynamic>>();
-        final hand = await detector.detect(photo.readAsBytesSync()).last;
+        final decoded = await DecodedPhoto.decode(photo.readAsBytesSync());
+        final hand = await detector
+            .detect(decoded.rgba, decoded.width, decoded.height)
+            .last;
         expect(
           (hand.width, hand.height),
           (wantWidth, wantHeight),

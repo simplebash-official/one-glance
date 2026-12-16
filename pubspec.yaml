@@ -1,5 +1,5 @@
 name: card304
-description: "A new Flutter project."
+description: "Count the points in a 304 hand from one photo."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -34,9 +34,11 @@ dependencies:
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
   image_picker: ^1.2.4
   flutter_litert: ^4.4.0
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+  flutter_svg: ^2.6.0
 
 dev_dependencies:
   flutter_test:
@@ -50,6 +52,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   integration_test:
     sdk: flutter
+  shared_preferences_platform_interface: ^2.4.2
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -66,7 +69,13 @@ flutter:
     - assets/classes.json
     - assets/model_960.tflite
     - assets/model_1280.tflite
+    - assets/logo.svg
     - test_assets/
+
+  fonts:
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/Figtree.ttf
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

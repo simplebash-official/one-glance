@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="logo_tile">#262626</color>
+    <!-- Page background of the app, so nothing flashes between the system splash and Flutter. -->
+    <color name="page">#F7F7F5</color>
+</resources>

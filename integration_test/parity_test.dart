@@ -83,7 +83,12 @@ void main() {
           final stopwatch = Stopwatch()..start();
           final hands = <DetectedHand>[];
           var firstMs = 0;
-          await for (final hand in detector.detect(bytes)) {
+          final photo = await DecodedPhoto.decode(bytes);
+          await for (final hand in detector.detect(
+            photo.rgba,
+            photo.width,
+            photo.height,
+          )) {
             if (hands.isEmpty) firstMs = stopwatch.elapsedMilliseconds;
             hands.add(hand);
           }
@@ -97,7 +102,7 @@ void main() {
           );
           // ignore: avoid_print
           print(
-            'PARITY round $round ${entry.key}: first $firstMs ms, all ${stopwatch.elapsedMilliseconds} ms, total ${totalOf(cards)}',
+            'PARITY round $round ${entry.key}: first $firstMs ms, all ${stopwatch.elapsedMilliseconds} ms, total ${PointRules.standard.totalOf(cards)}',
           );
           expect(cards, entry.value.cards, reason: '${entry.key} round $round');
           for (final box in hand.boxes.values) {
@@ -128,7 +133,7 @@ void main() {
             }
           }
           expect(
-            totalOf(cards),
+            PointRules.standard.totalOf(cards),
             entry.value.total,
             reason: '${entry.key} round $round',
           );
