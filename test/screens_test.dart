@@ -168,17 +168,32 @@ void main() {
     expect(find.text('Counting'), findsOneWidget);
     await home.count(tester, photo1);
 
-    expect(find.text('Hand total'), findsOneWidget);
-    expect(find.text('72'), findsOneWidget);
+    expect(find.text('This team'), findsNWidgets(2));
+    expect(find.text('72'), findsNWidgets(2));
+    expect(find.text('232'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        'This team 72 points, other team 232 points, of 304',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('304 − 72'), findsOneWidget);
     expect(find.text('of 304'), findsOneWidget);
     expect(find.text('New photo'), findsOneWidget);
 
     await tester.tap(find.bySemanticsLabel('Leave out Nine of spades'));
     await tester.pumpAndSettle();
-    expect(find.text('52'), findsOneWidget);
+    expect(find.text('52'), findsNWidgets(2));
+    expect(
+      find.bySemanticsLabel(
+        'This team 52 points, other team 252 points, of 304',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('304 − 52'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Count Nine of spades'));
     await tester.pumpAndSettle();
-    expect(find.text('72'), findsOneWidget);
+    expect(find.text('72'), findsNWidgets(2));
 
     await tester.tap(find.text('Add card'));
     await tester.pumpAndSettle();
@@ -199,7 +214,14 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Add Nine of hearts, 20 points'));
     await tester.pumpAndSettle();
     expect(find.text('Add a missed card'), findsNothing);
-    expect(find.text('92'), findsOneWidget);
+    expect(find.text('92'), findsNWidgets(2));
+    expect(
+      find.bySemanticsLabel(
+        'This team 92 points, other team 212 points, of 304',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('304 − 92'), findsOneWidget);
     expect(find.bySemanticsLabel('Leave out Nine of hearts'), findsOneWidget);
   });
 
@@ -212,7 +234,14 @@ void main() {
     await tester.pumpAndSettle();
     await home.takePhoto(tester);
     await home.count(tester, photo1);
-    expect(find.text('62'), findsOneWidget);
+    expect(find.text('62'), findsNWidgets(2));
+    expect(
+      find.bySemanticsLabel(
+        'This team 62 points, other team 222 points, of 284',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('284 − 62'), findsOneWidget);
     expect(find.text('of 284'), findsOneWidget);
   });
 

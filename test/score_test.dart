@@ -111,6 +111,18 @@ void main() {
     expect(village.isStandard, isFalse);
   });
 
+  test('the other team holds the rest of the deck', () {
+    expect(standard.otherTeamOf(photo1), 232);
+    expect(standard.otherTeamOf(const <String>{}), 304);
+    expect(village.otherTeamOf(photo1), 222);
+    final deck = [
+      for (final rank in ranks)
+        for (final suit in suits) '$rank$suit',
+    ];
+    expect(standard.otherTeamOf(deck), 0);
+    expect(village.otherTeamOf(deck), 0);
+  });
+
   test('custom points change the order', () {
     final rules = PointRules({...PointRules.standard.points, '2': 50});
     expect(rules.sortedCards({'JS', '2C', 'KH'}), ['2C', 'JS', 'KH']);

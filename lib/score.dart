@@ -79,6 +79,9 @@ class PointRules {
   /// What a full 52 card pack is worth: four suits of every rank.
   int get deckTotal => 4 * points.values.fold(0, (sum, p) => sum + p);
 
+  /// The other team's score: it holds every card of the deck that is not in [cards].
+  int otherTeamOf(Iterable<String> cards) => deckTotal - totalOf(cards);
+
   /// Ranks whose points differ from [standard], in [ranks] order.
   List<String> get changedRanks => [
     for (final rank in ranks)

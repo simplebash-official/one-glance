@@ -931,7 +931,7 @@ class _TotalHero extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Hand total',
+                      'This team',
                       style: AppText.cardTitle.copyWith(color: Accent.heroInk),
                     ),
                     Text(
@@ -1060,8 +1060,104 @@ class _TotalHero extends StatelessWidget {
               ],
             ),
           ],
+          const SizedBox(height: 14),
+          Container(height: 1, color: Accent.heroTrack),
+          const SizedBox(height: 12),
+          _Teams(rules: rules, counted: counted),
         ],
       ),
+    );
+  }
+}
+
+/// This team's score next to the other team's, which holds the rest of the deck.
+class _Teams extends StatelessWidget {
+  const _Teams({required this.rules, required this.counted});
+
+  final PointRules rules;
+  final Set<String> counted;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = rules.totalOf(counted);
+    final other = rules.otherTeamOf(counted);
+    return Semantics(
+      container: true,
+      label:
+          'This team $total points, other team $other points, of ${rules.deckTotal}',
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          Expanded(
+            child: _Team(
+              name: 'This team',
+              dot: Accent.lime,
+              points: total,
+              note: 'in the photo',
+            ),
+          ),
+          Container(width: 1, height: 52, color: Accent.heroTrack),
+          const SizedBox(width: 16),
+          Expanded(
+            child: _Team(
+              name: 'Other team',
+              dot: Accent.lavender,
+              points: other,
+              note: '${rules.deckTotal} − $total',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Team extends StatelessWidget {
+  const _Team({
+    required this.name,
+    required this.dot,
+    required this.points,
+    required this.note,
+  });
+
+  final String name;
+  final Color dot;
+  final int points;
+  final String note;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 8,
+              height: 8,
+              decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              name,
+              style: AppText.style(12, 700).copyWith(color: Accent.heroSub),
+            ),
+          ],
+        ),
+        const SizedBox(height: 2),
+        CountUp(
+          value: points,
+          builder: (context, value) => Text(
+            '$value',
+            style: AppText.style(
+              26,
+              800,
+              letterSpacingEm: -0.02,
+            ).copyWith(color: Accent.heroInk),
+          ),
+        ),
+        Text(note, style: AppText.small.copyWith(color: Accent.heroSub)),
+      ],
     );
   }
 }
