@@ -38,12 +38,13 @@ class _HomeScreenState extends State<HomeScreen> {
       _cards = {};
     });
     try {
-      final hand = await widget.detector.detect(bytes);
-      if (!mounted) return;
-      setState(() {
-        _hand = hand;
-        _cards = hand.cards;
-      });
+      await for (final hand in widget.detector.detect(bytes)) {
+        if (!mounted) return;
+        setState(() {
+          _hand = hand;
+          _cards = hand.cards;
+        });
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = '$error');
@@ -170,8 +171,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
-                    onDeleted: () =>
-                        setState(() => _cards = {..._cards}..remove(card)),
+                    // Not while busy: the next result would bring the card back.
+                    onDeleted: _busy
+                        ? null
+                        : () => setState(
+                            () => _cards = {..._cards}..remove(card),
+                          ),
                   ),
               ],
             ),

@@ -80,67 +80,38 @@ void main() {
     });
   });
 
-  group('decodeBest on a [4 box values + 4 classes][4 anchors] output', () {
-    const anchors = 4;
+  group('readBest on a [4 classes][score, cx, cy, w, h] output', () {
     const classCount = 4;
-    Float32List emptyOutput() => Float32List((4 + classCount) * anchors);
+    Float32List bestOutput(List<List<double>> rows) =>
+        Float32List.fromList([for (final row in rows) ...row]);
 
-    void setScore(Float32List out, int classIndex, int anchor, double score) {
-      out[(4 + classIndex) * anchors + anchor] = score;
-    }
-
-    void setBox(
-      Float32List out,
-      int anchor,
-      double cx,
-      double cy,
-      double w,
-      double h,
-    ) {
-      out[anchor] = cx;
-      out[anchors + anchor] = cy;
-      out[2 * anchors + anchor] = w;
-      out[3 * anchors + anchor] = h;
-    }
-
-    test('finds classes at or above the threshold, with their boxes', () {
-      final out = emptyOutput();
-      setBox(out, 0, 100, 50, 20, 10);
-      setScore(out, 1, 0, 0.9);
-      setBox(out, 1, 10, 10, 4, 4);
-      setScore(out, 2, 1, 0.25); // exactly the threshold counts
-      final best = decodeBest(out, anchors, classCount);
-      expect(best.keys, {1, 2});
-      expect(best[1]!.score, closeTo(0.9, 1e-6));
-      expect(best[1]!.box, const Rect.fromLTRB(90, 45, 110, 55));
-      expect(best[2]!.box, const Rect.fromLTRB(8, 8, 12, 12));
+    test('keeps classes at or above the threshold, with their boxes', () {
+      final best = readBest(
+        bestOutput([
+          [0.9, 100, 50, 20, 10],
+          [0.25, 10, 10, 4, 4], // exactly the threshold counts
+          [0.24, 30, 30, 4, 4],
+          [-1, 0, 0, 0, 0], // no anchor has this as its best class
+        ]),
+        classCount,
+      );
+      expect(best.keys, {0, 1});
+      expect(best[0]!.score, closeTo(0.9, 1e-6));
+      expect(best[0]!.box, const Rect.fromLTRB(90, 45, 110, 55));
+      expect(best[1]!.box, const Rect.fromLTRB(8, 8, 12, 12));
     });
 
-    test('ignores a class below the threshold', () {
-      final out = emptyOutput();
-      setScore(out, 3, 2, 0.24);
-      setScore(out, 0, 2, 0.1);
-      expect(decodeBest(out, anchors, classCount), isEmpty);
-    });
-
-    test('only the best class of an anchor counts', () {
-      final out = emptyOutput();
-      setScore(out, 0, 3, 0.5);
-      setScore(out, 1, 3, 0.9);
-      expect(decodeBest(out, anchors, classCount).keys, {1});
-    });
-
-    test('keeps the box of the highest scoring anchor of a class', () {
-      final out = emptyOutput();
-      setBox(out, 0, 20, 20, 10, 10);
-      setScore(out, 2, 0, 0.4);
-      setBox(out, 1, 60, 60, 10, 10);
-      setScore(out, 2, 1, 0.8);
-      setBox(out, 2, 90, 90, 10, 10);
-      setScore(out, 2, 2, 0.5);
-      final best = decodeBest(out, anchors, classCount);
-      expect(best[2]!.score, closeTo(0.8, 1e-6));
-      expect(best[2]!.box, const Rect.fromLTRB(55, 55, 65, 65));
+    test('finds nothing when every class is below the threshold', () {
+      final best = readBest(
+        bestOutput([
+          [0.1, 1, 1, 1, 1],
+          [-1, 0, 0, 0, 0],
+          [0.2, 1, 1, 1, 1],
+          [-1, 0, 0, 0, 0],
+        ]),
+        classCount,
+      );
+      expect(best, isEmpty);
     });
   });
 

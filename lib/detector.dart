@@ -2,7 +2,8 @@
 //
 // There is no NMS: a card is present exactly when some anchor's best class is that class with a
 // confidence of at least [confidenceThreshold], and its box is the best scoring such anchor
-// (NMS would keep that same box).
+// (NMS would keep that same box). The model itself picks that anchor per class
+// (../export_app_model.py), so only [classes x 5] floats leave it.
 //
 // The letterbox resize runs on the CPU. Drawing it with a dart:ui canvas and reading the result back
 // returned blank images intermittently on a Pixel 9a, so the GPU is only used to decode the photo.
@@ -20,10 +21,10 @@ const List<int> inputSizes = [960, 1280];
 const double confidenceThreshold = 0.25;
 
 const int _greyFill = 114;
-const int _boxValues = 4; // cx, cy, w, h before the class scores
-const int _threads = 4; // Tensor G4: one X4 + three A720 cores
+const int _bestValues = 5; // score, cx, cy, w, h of the best anchor of a class
+const int _threads = 4; // Tensor G4: one X4 + three A720 cores; 2, 3, 6 and XNNPACK were not faster
 const String _inputName = 'images';
-const String _outputName = 'output0';
+const String _outputName = 'best';
 
 typedef Letterbox = ({int width, int height, int padX, int padY});
 
@@ -95,37 +96,24 @@ Float32List letterboxToChw(Uint8List rgba, int width, int height, int size) {
 /// A detection: confidence and box (left, top, right, bottom).
 typedef Candidate = ({double score, ui.Rect box});
 
-/// Best candidate per class found in a model output laid out as [boxValues + classCount][anchors].
-/// Boxes are in model input pixels.
-Map<int, Candidate> decodeBest(
-  Float32List output,
-  int anchors,
-  int classCount,
-) {
-  final best = <int, Candidate>{};
-  for (var anchor = 0; anchor < anchors; anchor++) {
-    var bestClass = 0;
-    var bestScore = output[_boxValues * anchors + anchor];
-    for (var c = 1; c < classCount; c++) {
-      final score = output[(_boxValues + c) * anchors + anchor];
-      if (score > bestScore) {
-        bestClass = c;
-        bestScore = score;
-      }
-    }
-    if (bestScore < confidenceThreshold) continue;
-    final current = best[bestClass];
-    if (current != null && current.score >= bestScore) continue;
-    final cx = output[anchor];
-    final cy = output[anchors + anchor];
-    final w = output[2 * anchors + anchor];
-    final h = output[3 * anchors + anchor];
-    best[bestClass] = (
-      score: bestScore,
+/// Candidates of the classes at or above [confidenceThreshold] in the model output `best`, laid out
+/// as [classCount][score, cx, cy, w, h]. Boxes are in model input pixels.
+Map<int, Candidate> readBest(Float32List best, int classCount) {
+  final found = <int, Candidate>{};
+  for (var c = 0; c < classCount; c++) {
+    final row = c * _bestValues;
+    final score = best[row];
+    if (score < confidenceThreshold) continue;
+    final cx = best[row + 1];
+    final cy = best[row + 2];
+    final w = best[row + 3];
+    final h = best[row + 4];
+    found[c] = (
+      score: score,
       box: ui.Rect.fromLTRB(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2),
     );
   }
-  return best;
+  return found;
 }
 
 /// A box in model input pixels -> the same box in pixels of the original photo.
@@ -179,8 +167,9 @@ class Detector {
     return Detector._(session, classes);
   }
 
-  /// Cards (e.g. "10H") and their boxes found in the encoded photo.
-  Future<DetectedHand> detect(Uint8List photoBytes) async {
+  /// Cards (e.g. "10H") and their boxes found in the encoded photo: one hand after each input
+  /// size, each with everything found so far, so the first can be shown while the next runs.
+  Stream<DetectedHand> detect(Uint8List photoBytes) async* {
     final codec = await ui.instantiateImageCodec(photoBytes);
     final Uint8List rgba;
     final int width;
@@ -209,12 +198,12 @@ class Detector {
           best[entry.key] = entry.value;
         }
       }
+      yield DetectedHand(
+        width: width,
+        height: height,
+        boxes: {for (final e in best.entries) _classes[e.key]: e.value.box},
+      );
     }
-    return DetectedHand(
-      width: width,
-      height: height,
-      boxes: {for (final e in best.entries) _classes[e.key]: e.value.box},
-    );
   }
 
   /// Candidates per class with boxes in pixels of the original photo.
@@ -233,15 +222,15 @@ class Detector {
       try {
         final output = outputs[_outputName]!;
         final shape = output.shape;
-        if (shape.length != 3 ||
-            shape[0] != 1 ||
-            shape[1] != _boxValues + _classes.length) {
+        if (shape.length != 2 ||
+            shape[0] != _classes.length ||
+            shape[1] != _bestValues) {
           throw StateError(
             'Unexpected model output shape $shape for ${_classes.length} classes',
           );
         }
         final flat = await output.asFlattenedList() as Float32List;
-        final found = decodeBest(flat, shape[2], _classes.length);
+        final found = readBest(flat, _classes.length);
         return {
           for (final e in found.entries)
             e.key: (

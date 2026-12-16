@@ -81,11 +81,23 @@ void main() {
             data.lengthInBytes,
           );
           final stopwatch = Stopwatch()..start();
-          final hand = await detector.detect(bytes);
+          final hands = <DetectedHand>[];
+          var firstMs = 0;
+          await for (final hand in detector.detect(bytes)) {
+            if (hands.isEmpty) firstMs = stopwatch.elapsedMilliseconds;
+            hands.add(hand);
+          }
+          expect(hands.length, inputSizes.length, reason: entry.key);
+          final hand = hands.last;
           final cards = hand.cards;
+          expect(
+            hands.first.cards.difference(cards),
+            isEmpty,
+            reason: '${entry.key} first result is part of the final one',
+          );
           // ignore: avoid_print
           print(
-            'PARITY round $round ${entry.key}: ${stopwatch.elapsedMilliseconds} ms, total ${totalOf(cards)}',
+            'PARITY round $round ${entry.key}: first $firstMs ms, all ${stopwatch.elapsedMilliseconds} ms, total ${totalOf(cards)}',
           );
           expect(cards, entry.value.cards, reason: '${entry.key} round $round');
           for (final box in hand.boxes.values) {
