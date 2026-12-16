@@ -1109,6 +1109,7 @@ class _PhotoCard extends StatelessWidget {
                       hand: hand,
                       cards: cards,
                       rules: rules,
+                      zoom: null,
                     ),
             ),
             if (!count.done) const _ScanLine(),
