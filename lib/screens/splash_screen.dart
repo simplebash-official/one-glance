@@ -95,7 +95,7 @@ class _SplashScreenState extends State<SplashScreen>
         builder: (_) => HomeScreen(
           store: widget.store,
           detect: detector.detect,
-          pickPhoto: pickWithImagePicker,
+          pickPhoto: pickPhotoFor,
         ),
       ),
     );

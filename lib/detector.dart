@@ -16,6 +16,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:flutter_litert/flutter_litert.dart';
 
+import 'light.dart';
+
 /// The photo is run through the model at each of these square input sizes; the results are merged.
 const List<int> inputSizes = [960, 1280];
 const double confidenceThreshold = 0.25;
@@ -158,12 +160,14 @@ class DetectedHand {
   Set<String> get cards => boxes.keys.toSet();
 }
 
-/// A photo decoded once: the image to show and its RGBA bytes for the detector.
+/// A photo decoded once: the image to show, its RGBA bytes for the detector, and how much light it
+/// had.
 class DecodedPhoto {
-  const DecodedPhoto(this.image, this.rgba);
+  const DecodedPhoto(this.image, this.rgba, this.light);
 
   final ui.Image image;
   final Uint8List rgba;
+  final Light light;
 
   int get width => image.width;
   int get height => image.height;
@@ -175,9 +179,14 @@ class DecodedPhoto {
       final data = (await image.toByteData(
         format: ui.ImageByteFormat.rawRgba,
       ))!;
+      final rgba = data.buffer.asUint8List(
+        data.offsetInBytes,
+        data.lengthInBytes,
+      );
       return DecodedPhoto(
         image,
-        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+        rgba,
+        lightOf(faceLuma(rgba, image.width, image.height)),
       );
     } finally {
       codec.dispose();

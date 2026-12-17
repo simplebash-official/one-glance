@@ -45,13 +45,11 @@ DetectedHand handOf(List<String> cards) => DetectedHand(
   },
 );
 
-/// A real 200 x 100 PNG, so the photo decodes as on the phone.
-Future<Uint8List> pngPhoto() async {
+/// A real 200 x 100 PNG of one [colour], so the photo decodes as on the phone.
+Future<Uint8List> pngPhoto(Color colour) async {
   final recorder = PictureRecorder();
-  Canvas(recorder).drawRect(
-    const Rect.fromLTWH(0, 0, 200, 100),
-    Paint()..color = const Color(0xFF336633),
-  );
+  Canvas(recorder)
+      .drawRect(const Rect.fromLTWH(0, 0, 200, 100), Paint()..color = colour);
   final image = await recorder.endRecording().toImage(200, 100);
   final data = await image.toByteData(format: ImageByteFormat.png);
   image.dispose();
@@ -75,6 +73,9 @@ class FakeHome {
   final Uint8List photo;
   StreamController<DetectedHand> passes = StreamController();
 
+  /// Where each photo was asked for, in order.
+  final List<ImageSource> sources = [];
+
   Widget get widget => app(
     store,
     HomeScreen(
@@ -84,7 +85,10 @@ class FakeHome {
         expect(rgba.length, 200 * 100 * 4);
         return passes.stream;
       },
-      pickPhoto: (ImageSource source) async => photo,
+      pickPhoto: (BuildContext context, ImageSource source) async {
+        sources.add(source);
+        return photo;
+      },
     ),
   );
 
@@ -120,11 +124,16 @@ void phone(WidgetTester tester) {
 }
 
 void main() {
+  // Card faces (luma) at 232, 112 and 48: good light, dim and dark.
   late Uint8List photo;
+  late Uint8List dimPhoto;
+  late Uint8List darkPhoto;
   final village = PointRules({...PointRules.standard.points, 'K': 0, 'Q': 0});
 
   setUpAll(() async {
-    photo = await pngPhoto();
+    photo = await pngPhoto(const Color(0xFFE8E8E8));
+    dimPhoto = await pngPhoto(const Color(0xFF707070));
+    darkPhoto = await pngPhoto(const Color(0xFF303030));
     // The app's own font, so text takes the room it takes on the phone.
     final font = FontLoader(AppText.family)
       ..addFont(
@@ -155,6 +164,59 @@ void main() {
     expect(find.text('K'), findsNothing);
     expect(find.text('Q'), findsNothing);
     expect(find.text('K, Q and every other card count 0.'), findsOneWidget);
+  });
+
+  testWidgets('a photo in good light shows no light note', (tester) async {
+    phone(tester);
+    final store = await tester.runAsync(() => storeWith({}));
+    final home = FakeHome(store!, photo);
+    await tester.pumpWidget(home.widget);
+    await tester.pumpAndSettle();
+    await home.takePhoto(tester);
+    await home.count(tester, photo1);
+    expect(find.text('Low light · some cards may be missed'), findsNothing);
+    expect(find.text('Too dark to read every card'), findsNothing);
+  });
+
+  testWidgets('a dim photo says some cards may be missed', (tester) async {
+    phone(tester);
+    final store = await tester.runAsync(() => storeWith({}));
+    final home = FakeHome(store!, dimPhoto);
+    await tester.pumpWidget(home.widget);
+    await tester.pumpAndSettle();
+    await home.takePhoto(tester);
+    await home.count(tester, photo1);
+    expect(find.text('Low light · some cards may be missed'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Low light. Some cards may be missed.'),
+      findsOneWidget,
+    );
+    expect(find.text('Too dark to read every card'), findsNothing);
+  });
+
+  testWidgets('a dark photo warns, and Retake opens the camera again', (
+    tester,
+  ) async {
+    phone(tester);
+    final store = await tester.runAsync(() => storeWith({}));
+    final home = FakeHome(store!, darkPhoto);
+    await tester.pumpWidget(home.widget);
+    await tester.pumpAndSettle();
+    await home.takePhoto(tester);
+    await home.count(tester, photo1);
+    expect(find.text('Too dark to read every card'), findsOneWidget);
+    expect(find.text('Low light · some cards may be missed'), findsNothing);
+    // The cards found still count.
+    expect(find.text('72'), findsNWidgets(2));
+
+    home.passes = StreamController();
+    await tester.ensureVisible(find.text('Retake'));
+    await tester.tap(find.text('Retake'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pump();
+    expect(home.sources, [ImageSource.camera, ImageSource.camera]);
   });
 
   testWidgets('a photo is counted, then cards can be left out and added', (

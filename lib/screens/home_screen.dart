@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../detector.dart';
+import '../light.dart';
 import '../motion.dart';
 import '../photo_overlay.dart';
 import '../score.dart';
@@ -16,6 +17,7 @@ import '../theme.dart';
 import '../widgets.dart';
 import 'about_screen.dart';
 import 'add_card_sheet.dart';
+import 'camera_screen.dart';
 import 'settings_screen.dart';
 import 'splash_screen.dart' show CardBack;
 
@@ -54,16 +56,26 @@ class HomeScreen extends StatefulWidget {
   final Detect detect;
 
   /// Opens the camera or the gallery; null when the player backs out.
-  final Future<Uint8List?> Function(ImageSource source) pickPhoto;
+  final Future<Uint8List?> Function(BuildContext context, ImageSource source)
+  pickPhoto;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-/// The phone's camera and gallery.
-Future<Uint8List?> pickWithImagePicker(ImageSource source) async {
-  final file = await ImagePicker().pickImage(source: source);
-  return file?.readAsBytes();
+/// The app's own camera, or the phone's gallery.
+Future<Uint8List?> pickPhotoFor(
+  BuildContext context,
+  ImageSource source,
+) async {
+  switch (source) {
+    case ImageSource.camera:
+      return Navigator.of(context)
+          .push(RisePageRoute<Uint8List>(builder: (_) => const CameraScreen()));
+    case ImageSource.gallery:
+      final file = await ImagePicker().pickImage(source: source);
+      return file?.readAsBytes();
+  }
 }
 
 class _HomeScreenState extends State<HomeScreen> {
@@ -100,7 +112,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _pick(ImageSource source) async {
-    final bytes = await widget.pickPhoto(source);
+    final bytes = await widget.pickPhoto(context, source);
     if (bytes == null || !mounted) return;
     final DecodedPhoto photo;
     try {
@@ -222,6 +234,7 @@ class _HomeScreenState extends State<HomeScreen> {
             onOpenPhoto: count.hand == null
                 ? null
                 : () => _openPhoto(count, rules),
+            onRetake: _busy ? null : () => _pick(ImageSource.camera),
           );
           bar = [
             BarButton(
@@ -561,6 +574,7 @@ class _Hand extends StatelessWidget {
     required this.onToggle,
     required this.onAdd,
     required this.onOpenPhoto,
+    required this.onRetake,
   });
 
   final _Count count;
@@ -570,6 +584,7 @@ class _Hand extends StatelessWidget {
   final void Function(String card)? onToggle;
   final VoidCallback? onAdd;
   final VoidCallback? onOpenPhoto;
+  final VoidCallback? onRetake;
 
   @override
   Widget build(BuildContext context) {
@@ -614,6 +629,14 @@ class _Hand extends StatelessWidget {
             ),
           ),
         ),
+        if (count.photo.light != Light.good)
+          Reveal(
+            index: 2,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+              child: _LightNote(light: count.photo.light, onRetake: onRetake),
+            ),
+          ),
         Reveal(
           index: 3,
           child: Padding(
@@ -735,6 +758,95 @@ class _Hand extends StatelessWidget {
                 ),
         ),
       ],
+    );
+  }
+}
+
+/// Under the photo of a dim hand: some cards may be missed. Of a dark one: a warning, with a button
+/// to take it again.
+class _LightNote extends StatelessWidget {
+  const _LightNote({required this.light, required this.onRetake});
+
+  final Light light;
+  final VoidCallback? onRetake;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    if (light == Light.dim) {
+      return Semantics(
+        container: true,
+        label: 'Low light. Some cards may be missed.',
+        excludeSemantics: true,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: ShapeDecoration(
+            color: c.s1,
+            shape: Radii.shape(Radii.chip),
+          ),
+          child: Row(
+            children: [
+              Icon24(AppIcon.sun, size: 16, color: c.sub),
+              const SizedBox(width: 8),
+              Text(
+                'Low light · some cards may be missed',
+                style: AppText.metaStrong.copyWith(color: c.sub),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+      decoration: ShapeDecoration(
+        color: Accent.coral,
+        shape: Radii.shape(Radii.tile),
+      ),
+      child: Row(
+        children: [
+          const Icon24(AppIcon.flash, size: 22, color: Accent.onAccent),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Semantics(
+              container: true,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Too dark to read every card',
+                    style: AppText.rowTitle.copyWith(color: Accent.onAccent),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Turn the light on and take it again.',
+                    style: AppText.meta.copyWith(color: Accent.onAccent),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Pressable(
+            onTap: onRetake,
+            child: Container(
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Accent.dark,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Text(
+                'Retake',
+                style: AppText.metaStrong.copyWith(
+                  color: const Color(0xFFF4F4F2),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
