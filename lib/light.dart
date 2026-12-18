@@ -4,8 +4,8 @@
 //
 // Measured with ../make_dark.py and test/light_photos_test.dart: the 27 test photos have card faces
 // at 175 or brighter; darkened to 0.2x light they sit at 87..133 and the model finds 84% of their
-// cards, at 0.1x 64..99 (70%), at 0.05x 47..74 (50%). Brightening a dark photo before detection was
-// tried and found fewer cards, so the light is only reported, never changed.
+// cards, at 0.1x 64..99 (70%), at 0.05x 47..74 (50%). Brightening alone found fewer cards; a dim
+// or dark photo is cleaned up instead (clean.dart).
 import 'dart:math' as math;
 import 'dart:typed_data';
 

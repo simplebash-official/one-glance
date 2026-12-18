@@ -95,10 +95,18 @@ class FakeHome {
   /// Takes a photo and lets the real decode finish.
   Future<void> takePhoto(WidgetTester tester) async {
     await tester.tap(find.text('Take photo'));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 200)),
-    );
-    await tester.pump();
+    await untilCounting(tester);
+  }
+
+  /// Lets the real decode (and, for a dim photo, the OpenCV clean-up) finish.
+  Future<void> untilCounting(WidgetTester tester) async {
+    for (var i = 0; i < 100 && find.text('Counting').evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    expect(find.text('Counting'), findsOneWidget);
   }
 
   /// Sends the two passes of [cards] and lets the result settle.
@@ -174,11 +182,11 @@ void main() {
     await tester.pumpAndSettle();
     await home.takePhoto(tester);
     await home.count(tester, photo1);
-    expect(find.text('Low light · some cards may be missed'), findsNothing);
+    expect(find.text('Low light · photo cleaned up'), findsNothing);
     expect(find.text('Too dark to read every card'), findsNothing);
   });
 
-  testWidgets('a dim photo says some cards may be missed', (tester) async {
+  testWidgets('a dim photo says it was cleaned up', (tester) async {
     phone(tester);
     final store = await tester.runAsync(() => storeWith({}));
     final home = FakeHome(store!, dimPhoto);
@@ -186,9 +194,11 @@ void main() {
     await tester.pumpAndSettle();
     await home.takePhoto(tester);
     await home.count(tester, photo1);
-    expect(find.text('Low light · some cards may be missed'), findsOneWidget);
+    expect(find.text('Low light · photo cleaned up'), findsOneWidget);
     expect(
-      find.bySemanticsLabel('Low light. Some cards may be missed.'),
+      find.bySemanticsLabel(
+        'Low light. The photo was cleaned up before counting.',
+      ),
       findsOneWidget,
     );
     expect(find.text('Too dark to read every card'), findsNothing);
@@ -205,17 +215,14 @@ void main() {
     await home.takePhoto(tester);
     await home.count(tester, photo1);
     expect(find.text('Too dark to read every card'), findsOneWidget);
-    expect(find.text('Low light · some cards may be missed'), findsNothing);
+    expect(find.text('Low light · photo cleaned up'), findsNothing);
     // The cards found still count.
     expect(find.text('72'), findsNWidgets(2));
 
     home.passes = StreamController();
     await tester.ensureVisible(find.text('Retake'));
     await tester.tap(find.text('Retake'));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 200)),
-    );
-    await tester.pump();
+    await home.untilCounting(tester);
     expect(home.sources, [ImageSource.camera, ImageSource.camera]);
   });
 

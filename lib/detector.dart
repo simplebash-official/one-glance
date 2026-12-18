@@ -7,6 +7,7 @@
 //
 // The letterbox resize runs on the CPU of the worker isolate. Drawing it with a dart:ui canvas and
 // reading the result back returned blank images intermittently on a Pixel 9a.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
 import 'dart:math' as math;
@@ -16,6 +17,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/services.dart';
 import 'package:flutter_litert/flutter_litert.dart';
 
+import 'clean.dart';
 import 'light.dart';
 
 /// The photo is run through the model at each of these square input sizes; the results are merged.
@@ -161,7 +163,8 @@ class DetectedHand {
 }
 
 /// A photo decoded once: the image to show, its RGBA bytes for the detector, and how much light it
-/// had.
+/// had. A dim or dark photo is cleaned first ([cleanForCounting]), so the detector, the overlay and
+/// the zoom all see the same cleaned pixels.
 class DecodedPhoto {
   const DecodedPhoto(this.image, this.rgba, this.light);
 
@@ -174,23 +177,35 @@ class DecodedPhoto {
 
   static Future<DecodedPhoto> decode(Uint8List encoded) async {
     final codec = await ui.instantiateImageCodec(encoded);
+    final ui.Image image;
     try {
-      final image = (await codec.getNextFrame()).image;
-      final data = (await image.toByteData(
-        format: ui.ImageByteFormat.rawRgba,
-      ))!;
-      final rgba = data.buffer.asUint8List(
-        data.offsetInBytes,
-        data.lengthInBytes,
-      );
-      return DecodedPhoto(
-        image,
-        rgba,
-        lightOf(faceLuma(rgba, image.width, image.height)),
-      );
+      image = (await codec.getNextFrame()).image;
     } finally {
       codec.dispose();
     }
+    final data = (await image.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+    final rgba = data.buffer.asUint8List(
+      data.offsetInBytes,
+      data.lengthInBytes,
+    );
+    final width = image.width;
+    final height = image.height;
+    final light = lightOf(faceLuma(rgba, width, height));
+    if (light == Light.good) return DecodedPhoto(image, rgba, light);
+    image.dispose();
+    // OpenCV runs on its own isolate, so the clean-up never blocks a frame.
+    final clean = await Isolate.run(
+      () => cleanForCounting(rgba, width, height),
+    );
+    final shown = Completer<ui.Image>();
+    ui.decodeImageFromPixels(
+      clean.rgba,
+      clean.width,
+      clean.height,
+      ui.PixelFormat.rgba8888,
+      shown.complete,
+    );
+    return DecodedPhoto(await shown.future, clean.rgba, light);
   }
 }
 

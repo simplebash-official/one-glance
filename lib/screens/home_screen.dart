@@ -762,8 +762,8 @@ class _Hand extends StatelessWidget {
   }
 }
 
-/// Under the photo of a dim hand: some cards may be missed. Of a dark one: a warning, with a button
-/// to take it again.
+/// Under the photo of a dim hand: it was cleaned up before counting. Of a dark one: a warning,
+/// with a button to take it again.
 class _LightNote extends StatelessWidget {
   const _LightNote({required this.light, required this.onRetake});
 
@@ -776,7 +776,7 @@ class _LightNote extends StatelessWidget {
     if (light == Light.dim) {
       return Semantics(
         container: true,
-        label: 'Low light. Some cards may be missed.',
+        label: 'Low light. The photo was cleaned up before counting.',
         excludeSemantics: true,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -789,7 +789,7 @@ class _LightNote extends StatelessWidget {
               Icon24(AppIcon.sun, size: 16, color: c.sub),
               const SizedBox(width: 8),
               Text(
-                'Low light · some cards may be missed',
+                'Low light · photo cleaned up',
                 style: AppText.metaStrong.copyWith(color: c.sub),
               ),
             ],

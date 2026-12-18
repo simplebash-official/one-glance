@@ -40,6 +40,15 @@ dependencies:
   url_launcher: ^6.3.3
   flutter_svg: ^2.6.0
   camera: ^0.12.2
+  dartcv4: ^2.3.3
+
+# OpenCV for cleaning dim photos (lib/clean.dart): only the modules it uses are built.
+hooks:
+  user_defines:
+    dartcv4:
+      include_modules:
+        - imgproc
+        - photo
 
 dev_dependencies:
   flutter_test:
