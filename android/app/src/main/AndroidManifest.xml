@@ -3,7 +3,7 @@
     <!-- The camera plugin asks for the microphone for video; this app only takes photos. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
     <application
-        android:label="Card 304"
+        android:label="One Glance"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

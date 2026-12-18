@@ -332,7 +332,7 @@ class _Start extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Fan your cards so each top-left corner shows. Card 304 finds every card on '
+                    'Fan your cards so each top-left corner shows. One Glance finds every card on '
                     'the phone and adds up the points.',
                     style: AppText.body.copyWith(color: Accent.heroSub),
                   ),

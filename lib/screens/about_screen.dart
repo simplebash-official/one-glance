@@ -76,7 +76,7 @@ class AboutScreen extends StatelessWidget {
                                   const AppLogo(size: 80),
                                   const SizedBox(height: 14),
                                   Text(
-                                    'Card 304',
+                                    'One Glance',
                                     style: AppText.style(
                                       26,
                                       800,

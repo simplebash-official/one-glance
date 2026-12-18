@@ -231,7 +231,7 @@ class AppLogo extends StatelessWidget {
     logoAsset,
     width: size,
     height: size,
-    semanticsLabel: 'Card 304 logo',
+    semanticsLabel: 'One Glance logo',
   );
 }
 
@@ -425,7 +425,7 @@ class HeaderBar extends StatelessWidget {
           Flexible(
             child: Pressable(
               onTap: onAbout,
-              semanticLabel: 'About Card 304',
+              semanticLabel: 'About One Glance',
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -435,7 +435,7 @@ class HeaderBar extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Card 304', style: AppText.appName),
+                        Text('One Glance', style: AppText.appName),
                         Text(
                           subtitle,
                           maxLines: 1,

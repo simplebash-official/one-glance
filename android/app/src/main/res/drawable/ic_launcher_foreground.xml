@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Card 304 mark from assets/logo.svg, without its tile: the 120 unit logo is scaled by 0.75
+<!-- The One Glance mark from assets/logo.svg, without its tile: the 120 unit logo is scaled by 0.75
      and centred so the viewfinder corners sit inside the 66 dp safe zone of a 108 dp icon. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"

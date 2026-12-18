@@ -457,7 +457,7 @@ class _Brand extends StatelessWidget {
         _Rise(
           t: at(1440, 440, _riseIn),
           child: Text(
-            'Card 304',
+            'One Glance',
             style: AppText.style(30, 800, letterSpacingEm: -0.025),
           ),
         ),

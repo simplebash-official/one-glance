@@ -326,7 +326,7 @@ class _CameraError extends StatelessWidget {
   Widget build(BuildContext context) {
     final error = this.error;
     final text = error is CameraException && error.code == 'CameraAccessDenied'
-        ? 'Camera access is off. Allow it in Android Settings, Apps, Card 304.'
+        ? 'Camera access is off. Allow it in Android Settings, Apps, One Glance.'
         : 'The camera could not open: $error';
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 40),
