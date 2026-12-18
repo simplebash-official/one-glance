@@ -1,17 +1,219 @@
-# card304
+<div align="center">
 
-A new Flutter project.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/hero-dark.svg">
+  <img alt="One Glance: point your camera at a 304 hand and get the score in under a second" src="docs/readme/hero-light.svg" width="100%">
+</picture>
 
-## Getting Started
+<br>
 
-This project is a starting point for a Flutter application.
+<a href="#build-it-yourself"><img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.38%2B-AAA0DD?style=for-the-badge&labelColor=262626"></a> <a href="#how-it-works"><img alt="LiteRT on GPU" src="https://img.shields.io/badge/LiteRT-GPU-8FB0E6?style=for-the-badge&labelColor=262626"></a> <a href="#low-light"><img alt="OpenCV 4.13" src="https://img.shields.io/badge/OpenCV-4.13-F0937E?style=for-the-badge&labelColor=262626"></a> <a href="#build-it-yourself"><img alt="Android 12+" src="https://img.shields.io/badge/Android-12%2B-B8C66A?style=for-the-badge&labelColor=262626"></a> <a href="#license-and-credits"><img alt="Model AGPL-3.0" src="https://img.shields.io/badge/model-AGPL--3.0-CFDB85?style=for-the-badge&labelColor=262626"></a>
 
-A few resources to get you started if this is your first Flutter project:
+<h3>Fan your cards. Take one photo. Every card is found and scored on the phone, with no internet.</h3>
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+<img alt="One Glance counting a real hand on a Pixel 9a" src="docs/readme/demo.webp" width="300">
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+<sub>Recorded on a Pixel 9a: the scan line passes, the cards light up, and the total counts up.</sub>
+
+</div>
+
+<img src="docs/readme/divider.svg" width="100%" alt="">
+
+## What it does
+
+**304** is a trick-taking card game loved in Sri Lanka. At the end of a round someone has to add up the cards: jacks are 30, nines 20, aces 11 and so on, and a full deck is worth 304. One Glance does that sum from a single photo.
+
+<div align="center">
+
+| 1. Photograph the hand | 2. See every card it found | 3. Both teams, scored |
+|:---:|:---:|:---:|
+| <img src="docs/readme/shots/light_home.png" width="230" alt="Home screen"> | <img src="docs/readme/shots/light_viewer.png" width="230" alt="Every card boxed and labelled"> | <img src="docs/readme/shots/light_result.png" width="230" alt="Result: this team 72, other team 232"> |
+| Fan the cards so each top-left corner shows. Use the camera or any photo. | A lime box means the card scores. Pinch to zoom: the boxes and labels stay sharp. | This hand has 72, so the other team has 304 − 72 = 232. |
+
+</div>
+
+## The 304 points
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/points-dark.svg">
+  <img alt="J 30, 9 20, A 11, 10 10, K 3, Q 2, every other card 0; 304 in a deck" src="docs/readme/points-light.svg" width="100%">
+</picture>
+
+Some villages play with their own numbers, for example kings and queens worth nothing. Every value can be changed in **Settings**, including setting it to 0, and the "other team" total follows your numbers.
+
+<img src="docs/readme/divider.svg" width="100%" alt="">
+
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/diagrams/pipeline-dark.png">
+  <img alt="Pipeline: photo, light check, OpenCV clean-up when dim, YOLO11s at 960 then 1280 on the GPU, best box per card, points, both teams" src="docs/readme/diagrams/pipeline-light.png" width="100%">
+</picture>
+
+1. **Light check.** The app measures how bright the *card faces* are (the 99th percentile of brightness), not the whole photo. A dark table on its own doesn't count as a dark photo.
+2. **Clean-up, only when it's dim.** Photos in good light go straight to the model, untouched. Dim or dark photos are denoised and given local contrast with OpenCV first ([details below](#low-light)).
+3. **Two looks, on the GPU.** A YOLO11s card model runs through LiteRT on the phone's GPU at 960 px, and its cards appear on screen at once. It then looks again at 1280 px for the small corners it missed.
+4. **One box per card.** The model has 52 labels, one per card. Each label keeps only its best box, so a card can never count twice.
+5. **Points.** Your rules give this hand's total. The other team's total is the deck total minus this hand.
+
+The model work runs on a worker isolate, so the screen never waits for it.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/diagrams/two-corners-dark.png">
+  <img alt="A card shows its rank and suit in two corners; the best box per label means J of spades is counted once" src="docs/readme/diagrams/two-corners-light.png" width="100%">
+</picture>
+
+## Speed
+
+Measured on a **Pixel 9a**, release build:
+
+| | |
+|---|---|
+| First cards on screen | **~0.27 s** |
+| Photo to final score | **~0.7 s** (0.72 s for the hand above) |
+| Cold start | **~0.25 s** |
+| Heaviest frame while counting | **19.8 ms** late (worker isolate) |
+
+<details>
+<summary><b>What was tried and dropped</b></summary>
+
+<br>
+
+Each idea was measured on the phone and kept only if every card stayed the same.
+
+- **fp16 on the GPU:** twice as fast, but it moved one box (10♦ on a test photo), so it was dropped.
+- **960 px only:** faster, but it lost a card (4♦). The 1280 pass stays.
+- **1280 px only, rectangular inputs, more or fewer CPU threads, XNNPACK:** slower, or less than 5 % faster.
+- **Brightening dark photos (gamma, stretch, gain):** found *fewer* cards than doing nothing. This led to the OpenCV clean-up below.
+- **The Android emulator's GPU** gives wrong answers (it missed 7♠), so the app is only tested on a real phone.
+
+</details>
+
+<img src="docs/readme/divider.svg" width="100%" alt="">
+
+## Low light
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/diagrams/light-dark.png">
+  <img alt="Card-face brightness: 150 or more is good, 80 to 149 is dim, under 80 is dark" src="docs/readme/diagrams/light-light.png" width="100%">
+</picture>
+
+A dim photo is cleaned up before counting:
+1. Shrunk to 1280 px.
+2. Non-local-means denoise.
+3. CLAHE on the lightness channel.
+
+This was tested on **180 real hands (1,902 cards)**, each darkened three ways. The Dart port gives the same cards as the Python reference on all **540** dark copies, on both the Mac and the phone.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/low-light-dark.svg">
+  <img alt="Cards found: 0.2x light 1637 to 1669, 0.1x light 1357 to 1518, 0.05x light 870 to 1154" src="docs/readme/low-light-light.svg" width="100%">
+</picture>
+
+**The trade-offs, stated plainly:**
+- At 0.05× light, cleaning finds 284 more cards but also 46 more wrong ones, so very dark photos still ask for a retake.
+- The clean-up takes about 1.2 s on the phone.
+- OpenCV adds about 24 MB to the APK.
+- Photos in good light skip all of this.
+
+## Screens
+
+<div align="center">
+
+| | Light | Dark |
+|---|:---:|:---:|
+| **Home** | <img src="docs/readme/shots/light_home.png" width="220" alt="Home, light"> | <img src="docs/readme/shots/dark_home.png" width="220" alt="Home, dark"> |
+| **Result** | <img src="docs/readme/shots/light_result.png" width="220" alt="Result, light"> | <img src="docs/readme/shots/dark_result.png" width="220" alt="Result, dark"> |
+| **Zoom** | <img src="docs/readme/shots/light_viewer.png" width="220" alt="Zoom viewer, light"> | <img src="docs/readme/shots/dark_viewer.png" width="220" alt="Zoom viewer, dark"> |
+| **Settings** | <img src="docs/readme/shots/light_settings.png" width="220" alt="Settings with standard points"> | <img src="docs/readme/shots/dark_settings_custom.png" width="220" alt="Settings with village points"> |
+
+<sub>Right column, Settings: one player's own village rules, 28 points in a full deck.</sub>
+
+</div>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/diagrams/app-map-dark.png">
+  <img alt="App map: splash, home, camera, gallery, zoom viewer, settings, about" src="docs/readme/diagrams/app-map-light.png" width="100%">
+</picture>
+
+<img src="docs/readme/divider.svg" width="100%" alt="">
+
+## Accuracy and tests
+
+- **Same answer as the reference.** On four test photos the phone gives **72, 40, 123 and 77** points, the same three runs in a row. Its boxes are within 4 px of the Python reference.
+- **Low light.** All 540 darkened copies give the same cards on the Pixel as on the Mac.
+- **Light check.** The light check is tested on 135 photos.
+
+```bash
+flutter test
+```
+
+| Tests | What they cover |
+|---|---|
+| `test/score_test.dart`, `settings_test.dart` | points, custom rules (0 allowed), stored settings |
+| `test/detector_test.dart`, `photo_overlay_test.dart` | decoding the model, boxes and labels on the photo and in zoom |
+| `test/light_test.dart`, `light_photos_test.dart` | the light check on 135 photos |
+| `test/clean_test.dart` | the OpenCV clean-up matches the Python reference |
+| `test/screens_test.dart` | every screen, both themes, status bar safety |
+| `integration_test/*` | on-device parity, frame timing, the 540 dark copies |
+
+## Build it yourself
+
+You need:
+- Flutter **3.38+**.
+- The Android NDK and **cmake**. OpenCV is built from source by a build hook, and only the `imgproc` and `photo` modules are included.
+- A real Android 12+ phone with a GPU.
+
+**The model files are not in this repo** (`*.tflite` is gitignored, about 38 MB each). To make them:
+1. Download [lgd-cards-gen4](https://huggingface.co/sroot/lgd-cards-gen4).
+2. Export it with Ultralytics at both sizes:
+
+```python
+from ultralytics import YOLO
+for size in (960, 1280):
+    YOLO("best.pt").export(format="litert", imgsz=size)   # then copy to assets/model_{size}.tflite
+```
+
+Then run it on the phone:
+
+```bash
+flutter run --release
+```
+
+## Project map
+
+```text
+lib/
+├── main.dart              app start, themes
+├── detector.dart          LiteRT GPU model, letterbox, best box per card, 960 then 1280
+├── light.dart             card-face brightness: good, dim, dark
+├── clean.dart             OpenCV clean-up for dim photos
+├── score.dart             points, custom rules, other team
+├── settings.dart          stored points and theme
+├── photo_overlay.dart     boxes and labels, sharp at any zoom
+├── motion.dart            animation timings
+├── theme.dart, widgets.dart
+└── screens/               splash, home, camera, settings, add card sheet, about
+```
+
+## License and credits
+
+- **The card model** is [lgd-cards-gen4](https://huggingface.co/sroot/lgd-cards-gen4), a fine-tune of Ultralytics YOLO11s, licensed **AGPL-3.0**. An app that ships it inherits those terms.
+- **[OpenCV](https://opencv.org)** through [dartcv4](https://pub.dev/packages/dartcv4), and **[LiteRT](https://ai.google.dev/edge/litert)** through [flutter_litert](https://pub.dev/packages/flutter_litert).
+- **[Figtree](https://github.com/erikdkennedy/figtree)** font (OFL).
+- The diagrams were drawn in [Excalidraw](https://excalidraw.com). Their sources are in [`docs/readme/diagrams`](docs/readme/diagrams).
+
+<div align="center">
+
+<br>
+
+<img src="docs/readme/shots/dark_about.png" width="230" alt="About screen">
+
+**Made by [Simplebash](https://github.com/simplebash-official) · Mayura Sandakalum**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/stack-dark.svg">
+  <img alt="Flutter, YOLO11s lgd-gen4, LiteRT on GPU, OpenCV 4.13, Android 12+, tested on Pixel 9a" src="docs/readme/stack-light.svg" width="100%">
+</picture>
+
+</div>
