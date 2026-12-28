@@ -41,6 +41,8 @@ dependencies:
   flutter_svg: ^2.6.0
   camera: ^0.12.2
   dartcv4: ^2.3.3
+  path_provider: ^2.1.7
+  crypto: ^3.0.8
 
 # OpenCV for cleaning dim photos (lib/clean.dart): only the modules it uses are built.
 hooks:
@@ -77,8 +79,6 @@ flutter:
 
   assets:
     - assets/classes.json
-    - assets/model_960.tflite
-    - assets/model_1280.tflite
     - assets/logo.svg
     - test_assets/
 

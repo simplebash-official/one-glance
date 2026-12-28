@@ -9,7 +9,7 @@
 
 <a href="#build-it-yourself"><img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.38%2B-AAA0DD?style=for-the-badge&labelColor=262626"></a> <a href="#how-it-works"><img alt="LiteRT on GPU" src="https://img.shields.io/badge/LiteRT-GPU-8FB0E6?style=for-the-badge&labelColor=262626"></a> <a href="#low-light"><img alt="OpenCV 4.13" src="https://img.shields.io/badge/OpenCV-4.13-F0937E?style=for-the-badge&labelColor=262626"></a> <a href="#build-it-yourself"><img alt="Android 12+" src="https://img.shields.io/badge/Android-12%2B-B8C66A?style=for-the-badge&labelColor=262626"></a> <a href="#license-and-credits"><img alt="Model AGPL-3.0" src="https://img.shields.io/badge/model-AGPL--3.0-CFDB85?style=for-the-badge&labelColor=262626"></a>
 
-<h3>Fan your cards. Take one photo. Every card is found and scored on the phone, with no internet.</h3>
+<h3>Fan your cards. Take one photo. Every card is found and scored on the phone. The card model downloads once, then no internet is needed.</h3>
 
 <img alt="One Glance counting a real hand on a Pixel 9a" src="docs/readme/demo.webp" width="300">
 
@@ -153,6 +153,7 @@ flutter test
 | `test/score_test.dart`, `settings_test.dart` | points, custom rules (0 allowed), stored settings |
 | `test/detector_test.dart`, `photo_overlay_test.dart` | decoding the model, boxes and labels on the photo and in zoom |
 | `test/light_test.dart`, `light_photos_test.dart` | the light check on 135 photos |
+| `test/model_store_test.dart` | download, resume, damaged and short files |
 | `test/clean_test.dart` | the OpenCV clean-up matches the Python reference |
 | `test/screens_test.dart` | every screen, both themes, status bar safety |
 | `integration_test/*` | on-device parity, frame timing, the 540 dark copies |
@@ -164,20 +165,39 @@ You need:
 - The Android NDK and **cmake**. OpenCV is built from source by a build hook, and only the `imgproc` and `photo` modules are included.
 - A real Android 12+ phone with a GPU.
 
-**The model files are not in this repo** (`*.tflite` is gitignored, about 38 MB each). To make them:
+**The model files are not in the app or this repo.** The app downloads them on first open from the [`models-v1` release](https://github.com/simplebash-official/one-glance/releases/tag/models-v1).
+
+To make them again:
 1. Download [lgd-cards-gen4](https://huggingface.co/sroot/lgd-cards-gen4).
 2. Export it with Ultralytics at both sizes:
 
 ```python
 from ultralytics import YOLO
 for size in (960, 1280):
-    YOLO("best.pt").export(format="litert", imgsz=size)   # then copy to assets/model_{size}.tflite
+    YOLO("best.pt").export(format="litert", imgsz=size)   # then name it model_{size}.tflite
 ```
+
+3. Upload both to a new release, and put its tag, sizes and SHA-256 hashes in `lib/model_store.dart`.
 
 Then run it on the phone:
 
 ```bash
-flutter run --release
+flutter run --profile
+```
+
+### Release build
+
+Release builds are 64-bit ARM only and need your own key in `android/key.properties` (kept out of git):
+
+```properties
+storeFile=/absolute/path/to/upload-keystore.jks
+storePassword=...
+keyAlias=upload
+keyPassword=...
+```
+
+```bash
+flutter build appbundle --release
 ```
 
 ## Project map
@@ -188,12 +208,14 @@ lib/
 ├── detector.dart          LiteRT GPU model, letterbox, best box per card, 960 then 1280
 ├── light.dart             card-face brightness: good, dim, dark
 ├── clean.dart             OpenCV clean-up for dim photos
+├── model_store.dart       downloads and checks the model files
+├── wavy_bar.dart          the wavy progress bar of the download screen
 ├── score.dart             points, custom rules, other team
 ├── settings.dart          stored points and theme
 ├── photo_overlay.dart     boxes and labels, sharp at any zoom
 ├── motion.dart            animation timings
 ├── theme.dart, widgets.dart
-└── screens/               splash, home, camera, settings, add card sheet, about
+└── screens/               splash, download, home, camera, settings, add card sheet, about
 ```
 
 ## License and credits

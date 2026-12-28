@@ -1,5 +1,6 @@
 // The opening: five scoring cards fly in and turn over, the "Why 304" sum counts up, and the logo
-// rises. It plays while the GPU models compile, and moves on once both are done.
+// rises. It plays while the GPU models compile, and moves on once both are done. If the models are
+// not on the phone yet, it moves on to the download screen instead.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -7,11 +8,13 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../detector.dart';
+import '../model_store.dart';
 import '../motion.dart';
 import '../score.dart';
 import '../settings.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import 'download_screen.dart';
 import 'home_screen.dart';
 
 /// The whole opening, in milliseconds; every step below is placed on this timeline.
@@ -52,7 +55,14 @@ class _SplashScreenState extends State<SplashScreen>
     vsync: this,
     duration: const Duration(milliseconds: 2600),
   );
-  final Future<Detector> _detector = Detector.load();
+  final Future<(ModelStore, Detector?)> _models = _loadModels();
+
+  /// The detector is null while the models still have to be downloaded.
+  static Future<(ModelStore, Detector?)> _loadModels() async {
+    final models = await ModelStore.open();
+    return (models, models.ready ? await Detector.load(models) : null);
+  }
+
   Object? _error;
   bool _started = false;
 
@@ -81,19 +91,40 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Future<void> _open(Future<void> played) async {
-    final Detector detector;
+    final ModelStore models;
+    final Detector? detector;
     try {
-      detector = await _detector;
+      (models, detector) = await _models;
     } catch (error) {
       if (mounted) setState(() => _error = error);
       return;
     }
     await played;
     if (!mounted) return;
+    if (detector != null) {
+      _openHome(context, widget.store, detector);
+      return;
+    }
+    final store = widget.store;
+    Navigator.of(context).pushReplacement(
+      RisePageRoute<void>(
+        builder: (_) => DownloadScreen(
+          models: models,
+          onReady: (context, detector) => _openHome(context, store, detector),
+        ),
+      ),
+    );
+  }
+
+  static void _openHome(
+    BuildContext context,
+    SettingsStore store,
+    Detector detector,
+  ) {
     Navigator.of(context).pushReplacement(
       RisePageRoute<void>(
         builder: (_) => HomeScreen(
-          store: widget.store,
+          store: store,
           detect: detector.detect,
           pickPhoto: pickPhotoFor,
         ),

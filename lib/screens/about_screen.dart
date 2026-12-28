@@ -93,7 +93,7 @@ class AboutScreen extends StatelessWidget {
                                   const SizedBox(height: 12),
                                   Text(
                                     'Photograph a 304 hand and get the points. Every card is found on '
-                                    'your phone, with no internet.',
+                                    'your phone, with no internet after the first download.',
                                     textAlign: TextAlign.center,
                                     style: AppText.body.copyWith(
                                       color: const Color(0xFF3E3E43),

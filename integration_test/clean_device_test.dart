@@ -14,6 +14,7 @@ import 'dart:ui' as ui;
 
 import 'package:card304/clean.dart';
 import 'package:card304/detector.dart';
+import 'package:card304/model_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
@@ -59,7 +60,9 @@ void main() {
             .toList()
           ..sort((a, b) => a.path.compareTo(b.path));
     expect(photos, hasLength(540));
-    final detector = await Detector.load();
+    final models = await ModelStore.open();
+    await models.download((_) {});
+    final detector = await Detector.load(models);
     final tallies = {for (final level in mac.keys) level: Tally()};
     for (final photo in photos) {
       final name = photo.uri.pathSegments.last;

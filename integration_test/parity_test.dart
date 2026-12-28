@@ -1,5 +1,6 @@
 // Runs the real model on the four reference photos and expects exactly what ../reference_onnx.py found.
 import 'package:card304/detector.dart';
+import 'package:card304/model_store.dart';
 import 'package:card304/score.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -72,7 +73,9 @@ void main() {
   testWidgets(
     'detector reproduces the Python reference on the four photos, every time',
     (tester) async {
-      final detector = await Detector.load();
+      final models = await ModelStore.open();
+      await models.download((_) {});
+      final detector = await Detector.load(models);
       for (var round = 1; round <= 3; round++) {
         for (final entry in expected.entries) {
           final data = await rootBundle.load('test_assets/${entry.key}');

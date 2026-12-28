@@ -9,6 +9,7 @@
 // reading the result back returned blank images intermittently on a Pixel 9a.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -19,6 +20,7 @@ import 'package:flutter_litert/flutter_litert.dart';
 
 import 'clean.dart';
 import 'light.dart';
+import 'model_store.dart';
 
 /// The photo is run through the model at each of these square input sizes; the results are merged.
 const List<int> inputSizes = [960, 1280];
@@ -232,13 +234,15 @@ class Detector {
   final SendPort _requests;
   final List<String> _classes;
 
-  static Future<Detector> load() async {
+  /// Loads the models that [store] has downloaded.
+  static Future<Detector> load(ModelStore store) async {
     final classes = (jsonDecode(
       await rootBundle.loadString('assets/classes.json'),
     ) as List).cast<String>();
     final models = <int, TransferableTypedData>{};
     for (final size in inputSizes) {
-      final data = await rootBundle.load('assets/model_$size.tflite');
+      final data = await File('${store.dir.path}/model_$size.tflite')
+          .readAsBytes();
       models[size] = TransferableTypedData.fromList([data]);
     }
     final ready = ReceivePort();

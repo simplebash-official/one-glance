@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:card304/detector.dart';
+import 'package:card304/model_store.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,7 +21,9 @@ void main() {
     tester,
   ) async {
     binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
-    final detector = await Detector.load();
+    final models = await ModelStore.open();
+    await models.download((_) {});
+    final detector = await Detector.load(models);
     await tester.pumpWidget(
       const MaterialApp(home: Center(child: CircularProgressIndicator())),
     );
