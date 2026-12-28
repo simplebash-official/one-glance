@@ -45,5 +45,5 @@ void main() {
         expect(want, contains(await lightOfFile(file)), reason: file.path);
       }
     });
-  });
+  }, tags: 'photos');
 }

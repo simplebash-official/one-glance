@@ -83,5 +83,5 @@ void main() {
         expect(mean, lessThanOrEqualTo(1.5), reason: copy);
       }
     });
-  });
+  }, tags: 'photos');
 }

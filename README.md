@@ -145,7 +145,8 @@ This was tested on **180 real hands (1,902 cards)**, each darkened three ways. T
 - **Light check.** The light check is tested on 135 photos.
 
 ```bash
-flutter test
+flutter test                        # everything
+flutter test --exclude-tags photos  # what CI runs: the tagged tests need the photos in ../photos
 ```
 
 | Tests | What they cover |
@@ -200,6 +201,23 @@ keyPassword=...
 flutter build appbundle --release
 ```
 
+### Publishing a release
+
+Once, put the signing key into the repository's secrets:
+
+```bash
+scripts/set-release-secrets.sh ~/one-glance-upload.jks
+```
+
+Then push a version tag. GitHub builds the APK, checks it and publishes it:
+
+```bash
+git tag v1.0.0 && git push origin v1.0.0
+```
+
+The newest APK is always at
+`https://github.com/simplebash-official/one-glance/releases/latest/download/one-glance.apk`.
+
 ## Project map
 
 ```text
@@ -220,6 +238,7 @@ lib/
 
 ## License and credits
 
+- **This app's code** is licensed **AGPL-3.0** ([LICENSE](LICENSE)), the same licence as the card model it uses.
 - **The card model** is [lgd-cards-gen4](https://huggingface.co/sroot/lgd-cards-gen4), a fine-tune of Ultralytics YOLO11s, licensed **AGPL-3.0**. An app that ships it inherits those terms.
 - **[OpenCV](https://opencv.org)** through [dartcv4](https://pub.dev/packages/dartcv4), and **[LiteRT](https://ai.google.dev/edge/litert)** through [flutter_litert](https://pub.dev/packages/flutter_litert).
 - **[Figtree](https://github.com/erikdkennedy/figtree)** font (OFL).
